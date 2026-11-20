@@ -15,6 +15,7 @@ from .review import (
     UserReviewer,
 )
 from .rules import Rules
+from .strategies import RoundRobinStrategy, Strategy
 from .taskcluster import Taskcluster
 
 __all__ = [
@@ -30,9 +31,11 @@ __all__ = [
     "PhabricatorRevision",
     "Reviewable",
     "Reviewer",
+    "RoundRobinStrategy",
     "Rules",
     "StdinPatchSource",
     "StdoutReviewable",
+    "Strategy",
     "Taskcluster",
     "UserResolver",
     "UserReviewer",
