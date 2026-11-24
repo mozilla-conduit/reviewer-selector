@@ -4,7 +4,7 @@ import pytest
 
 from reviewer_selector.lib.phabricator import PhabricatorRevisionStatus
 from reviewer_selector.phabricator import PhabricatorRevision
-from reviewer_selector.review import Reviewer
+from reviewer_selector.review import GroupReviewer, Reviewer, UserReviewer
 from tests.phabricator_double import PhabricatorDouble
 
 
@@ -93,28 +93,28 @@ def test_phabricator_reviewable_ready_for_review(
         (
             (),
             (
-                Reviewer("test-reviewer", is_group=False),
-                Reviewer("jsmith", is_group=False),
-                Reviewer("fluent-reviewers", is_group=True),
-                Reviewer("ent:fluent-reviewers", is_group=True),
+                UserReviewer("test-reviewer"),
+                UserReviewer("jsmith"),
+                GroupReviewer("fluent-reviewers"),
+                GroupReviewer("ent:fluent-reviewers"),
             ),
         ),
         (
             (
-                Reviewer("test-reviewer", is_group=False),
-                Reviewer("fluent-reviewers", is_group=True),
+                UserReviewer("test-reviewer"),
+                GroupReviewer("fluent-reviewers"),
             ),
             (
-                Reviewer("jsmith", is_group=False),
-                Reviewer("ent:fluent-reviewers", is_group=True),
+                UserReviewer("jsmith"),
+                GroupReviewer("ent:fluent-reviewers"),
             ),
         ),
         (
             (
-                Reviewer("test-reviewer", is_group=False),
-                Reviewer("jsmith", is_group=False),
-                Reviewer("fluent-reviewers", is_group=True),
-                Reviewer("ent:fluent-reviewers", is_group=True),
+                UserReviewer("test-reviewer"),
+                UserReviewer("jsmith"),
+                GroupReviewer("fluent-reviewers"),
+                GroupReviewer("ent:fluent-reviewers"),
             ),
             (),
         ),
@@ -167,8 +167,8 @@ def test_phabricator_reviewable_blocking(
     mock_phabricator_base_url: str,
     phabdouble: PhabricatorDouble,
 ):
-    individual = Reviewer("individual", is_group=False, blocking=True)
-    group = Reviewer("group", is_group=True, blocking=True)
+    individual = UserReviewer("individual", blocking=True)
+    group = GroupReviewer("group", blocking=True)
 
     user = phabdouble.user(username=individual.name)
     project = phabdouble.project(group.name)

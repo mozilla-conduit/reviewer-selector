@@ -14,10 +14,12 @@ from simple_github import AppAuth, AppInstallationAuth
 
 from reviewer_selector.patch import PatchSource
 from reviewer_selector.review import (
+    GroupReviewer,
     MappingUserResolver,
     Reviewable,
     Reviewer,
     UserResolver,
+    UserReviewer,
 )
 from reviewer_selector.rules import Rules
 from reviewer_selector.taskcluster import tc_task_url
@@ -215,15 +217,15 @@ class GitHubReviewable(Reviewable):
         )
         reviewers = set()
         for r in requested_reviewers_json.get("users", []):
-            reviewers.add(Reviewer(r["login"], False))
+            reviewers.add(UserReviewer(r["login"]))
         for t in requested_reviewers_json.get("teams", []):
-            reviewers.add(Reviewer(t["slug"], True))
+            reviewers.add(GroupReviewer(t["slug"]))
 
         if reviews_json := self._pr.authenticated_api_request("/reviews"):
             for review in reviews_json:
                 reviewer = review.get("user", {}).get("login")
                 if reviewer:
-                    reviewers.add(Reviewer(reviewer, False))
+                    reviewers.add(UserReviewer(reviewer))
 
         return reviewers
 

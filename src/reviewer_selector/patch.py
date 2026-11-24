@@ -9,7 +9,7 @@ from typing import Any, override
 
 import rs_parsepatch
 
-from reviewer_selector.review import Reviewer
+from reviewer_selector.review import GroupReviewer, Reviewer, UserReviewer
 
 logger = logging.getLogger(__name__)
 
@@ -55,10 +55,12 @@ class Patch:
 
         reviewers = set()
         for r in subject_reviewers:
-            is_group = GROUP_MARKER in r
             is_blocking = BLOCKING_MARKER in r
             name = r.removeprefix(GROUP_MARKER).removesuffix(BLOCKING_MARKER)
-            reviewers.add(Reviewer(name=name, is_group=is_group, blocking=is_blocking))
+            if GROUP_MARKER in r:
+                reviewers.add(GroupReviewer(name=name, blocking=is_blocking))
+            else:
+                reviewers.add(UserReviewer(name=name, blocking=is_blocking))
 
         if not subject_reviewers:
             logger.debug("No reviewers requested in commit message")

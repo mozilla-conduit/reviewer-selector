@@ -14,7 +14,7 @@ import requests
 from reviewer_selector import cli
 from reviewer_selector.cli import get_env_secret, get_tc_secret
 from reviewer_selector.phabricator import PhabricatorRevision
-from reviewer_selector.review import Reviewer
+from reviewer_selector.review import GroupReviewer
 from reviewer_selector.rules import Rules
 from tests.phabricator_double import PhabricatorDouble
 
@@ -158,10 +158,10 @@ def test_subject_reviewer_blocking(
     rules_path = _write_rules(tmp_path / "rules.json", sample_rules_data)
 
     mock_patch_get_subject_reviewers.return_value = {
-        Reviewer("ent:lando-reviewers", is_group=True, blocking=False)
+        GroupReviewer("ent:lando-reviewers", blocking=False)
     }
     mock_rules_collect_reviewers.return_value = {
-        Reviewer("ent:lando-reviewers", is_group=True, blocking=True)
+        GroupReviewer("ent:lando-reviewers", blocking=True)
     }
 
     outerr = _run_cli(
@@ -565,11 +565,11 @@ def test_github_reports(
     elif type == "warning":
         mock_add_new_reviewers.side_effect = Exception(type)
         # After an error, returning any non-empty set of reviewers is sufficient.
-        mock_reviewers.return_value = [Reviewer("fluent-reviewers", is_group=True)]
+        mock_reviewers.return_value = [GroupReviewer("fluent-reviewers")]
     elif type == "success" or type == "success-rule-warning":
         mock_reviewers.return_value = [
-            Reviewer("ent:fluent-reviewers", is_group=True),
-            Reviewer("fluent-reviewers", is_group=True),
+            GroupReviewer("ent:fluent-reviewers"),
+            GroupReviewer("fluent-reviewers"),
         ]
     else:
         raise ValueError(f"{type=} is not supported")
