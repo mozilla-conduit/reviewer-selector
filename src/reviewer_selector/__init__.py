@@ -1,3 +1,4 @@
+from .assign_reviewers import assign_reviewers, report_status
 from .cli import cli
 from .github import GitHubApp, GitHubPatchSource, GitHubPR, GitHubReviewable
 from .patch import Patch, PatchSource, StdinPatchSource
@@ -39,5 +40,7 @@ __all__ = [
     "Taskcluster",
     "UserResolver",
     "UserReviewer",
+    "assign_reviewers",
     "cli",
+    "report_status",
 ]
