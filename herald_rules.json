@@ -1013,11 +1013,6 @@
           ]
         },
         {
-          "type": "differential-reviewers",
-          "operator": "exists",
-          "value": true
-        },
-        {
           "type": "differential-affected-files",
           "operator": "matches-regexp",
           "value": "^/?(devtools/(?!client/performance-new/)|testing/talos/talos/tests/devtools/|layout/inspector/InspectorUtils\\.(cpp|h)|dom/chrome-webidl/InspectorUtils\\.webidl)"
@@ -1028,8 +1023,18 @@
           "type": "add-reviewers",
           "reviewers": [
             {
-              "target": "devtools-reviewers",
+              "target": "devtools-reviewers-rotation",
               "blocking": true,
+              "is_group": true
+            }
+          ]
+        },
+        {
+          "type": "add-reviewers",
+          "reviewers": [
+            {
+              "target": "devtools-reviewers",
+              "blocking": false,
               "is_group": true
             }
           ]
@@ -2084,50 +2089,6 @@
           "reviewers": [
             {
               "target": "android-reviewers",
-              "blocking": true,
-              "is_group": true
-            }
-          ]
-        }
-      ]
-    },
-    {
-      "id": "H426",
-      "name": "Blocked by backup-reviewers",
-      "author": "dkl_admin",
-      "status": "active",
-      "type": "differential-revision",
-      "conditions": [
-        {
-          "type": "repository",
-          "operator": "is-any-of",
-          "value": [
-            "mozilla-central",
-            "firefox-autoland"
-          ]
-        },
-        {
-          "type": "differential-revision-status",
-          "operator": "is-not-any-of",
-          "value": [
-            "Closed",
-            "Abandoned",
-            "Draft",
-            "Changes Planned"
-          ]
-        },
-        {
-          "type": "differential-affected-files",
-          "operator": "matches-regexp",
-          "value": "/?browser/components/backup"
-        }
-      ],
-      "actions": [
-        {
-          "type": "add-reviewers",
-          "reviewers": [
-            {
-              "target": "backup-reviewers-rotation",
               "blocking": true,
               "is_group": true
             }
@@ -5026,6 +4987,49 @@
           ]
         }
       ]
+    },
+    {
+      "id": "H568",
+      "name": "Request review from desktop-integrations-reviewers",
+      "author": "shtrom_admin",
+      "status": "active",
+      "type": "differential-revision",
+      "conditions": [
+        {
+          "type": "repository",
+          "operator": "is-any-of",
+          "value": [
+            "firefox-autoland"
+          ]
+        },
+        {
+          "type": "differential-revision-status",
+          "operator": "is-not-any-of",
+          "value": [
+            "Closed",
+            "Abandoned",
+            "Changes Planned",
+            "Draft"
+          ]
+        },
+        {
+          "type": "differential-affected-files",
+          "operator": "matches-regexp",
+          "value": "/?(browser/(app/pbproxy/|components/(backup/|defaultlaunchonlogin/|shell/|taskbartabs/)|modules/(FirefoxBridgeExtensionUtils.sys.mjs|browser/modules/WindowsJumpLists.sys.mjs))|toolkit/(components/(backgroundtasks/|push/)|modules/launchonlogin/|mozapps/(defaultagent/|msixcomserver-rust/|msixcomserver/|pushnotificationhelper/)))"
+        }
+      ],
+      "actions": [
+        {
+          "type": "add-reviewers",
+          "reviewers": [
+            {
+              "target": "desktop-integrations-reviewers",
+              "blocking": false,
+              "is_group": true
+            }
+          ]
+        }
+      ]
     }
   ],
   "groups": {
@@ -5382,6 +5386,17 @@
         "sancus"
       ]
     },
+    "desktop-integrations-reviewers": {
+      "id": "desktop-integrations-reviewers",
+      "display_name": "desktop-integrations-reviewers",
+      "members": [
+        "aborondo",
+        "hsohaney",
+        "iholmes",
+        "mferreiro",
+        "yazan"
+      ]
+    },
     "desktop-theme-reviewers": {
       "id": "desktop-theme-reviewers",
       "display_name": "desktop-theme-reviewers",
@@ -5439,6 +5454,18 @@
       "members": [
         "bomsy",
         "jdescottes",
+        "leo",
+        "nchevobbe",
+        "ochameau"
+      ]
+    },
+    "devtools-reviewers-rotation": {
+      "id": "devtools-reviewers-rotation",
+      "display_name": "devtools-reviewers-rotation",
+      "members": [
+        "bomsy",
+        "jdescottes",
+        "leo",
         "nchevobbe",
         "ochameau"
       ]
@@ -5979,7 +6006,6 @@
       "members": [
         "akulyk",
         "hjones",
-        "jules",
         "mkennedy",
         "mstriemer",
         "tgiles"
@@ -7192,6 +7218,10 @@
       "username": "kzar",
       "user_id": 155710
     },
+    "leo": {
+      "username": "LeoMcA",
+      "user_id": 755354
+    },
     "leplatrem": {
       "username": "leplatrem",
       "user_id": 546692
@@ -7279,6 +7309,10 @@
     "mconley": {
       "username": "mikeconley",
       "user_id": 195042
+    },
+    "mferreiro": {
+      "username": "mauroferreiro",
+      "user_id": 345678902
     },
     "mimi": {
       "username": "mimizillaa",
@@ -7849,7 +7883,6 @@
         "H422",
         "H423",
         "H425",
-        "H426",
         "H427",
         "H429",
         "H432",
@@ -8040,7 +8073,8 @@
         "H555",
         "H556",
         "H566",
-        "H567"
+        "H567",
+        "H568"
       ]
     },
     {
@@ -8117,10 +8151,10 @@
     }
   ],
   "metadata": {
-    "extracted_at": "2026-11-23T04:31:18.107067Z",
+    "extracted_at": "2026-11-30T04:16:55.522464Z",
     "total_rules": 108,
-    "total_groups": 113,
-    "total_users_resolved": 334,
+    "total_groups": 115,
+    "total_users_resolved": 336,
     "total_users_unresolved": 38,
     "phabricator_instance": "phabricator.services.mozilla.com",
     "scrape_status": {
