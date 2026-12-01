@@ -302,6 +302,48 @@ def test_user_mixed_users_and_groups(sample_rules_data: dict):
     assert GroupReviewer("#fluent-reviewers") in resolved
 
 
+def test_user_resolver_invert(sample_rules_data: dict):
+    resolver = MappingUserResolver(
+        group_prefix="IS_A_GROUP:", user_map=sample_rules_data["github_users"]
+    )
+
+    mapped_user = UserReviewer("jsmith-gh", blocking=True, as_groups={"group"})
+    inverted_user = resolver.invert_one(mapped_user)
+    assert inverted_user == UserReviewer("jsmith"), "Mapped user should not restored"
+    assert inverted_user.blocking == mapped_user.blocking, (
+        "Mapped user blocking flag should not be changed"
+    )
+    assert isinstance(inverted_user, UserReviewer), (
+        "Mapped user should not have changed type"
+    )
+    assert inverted_user.as_groups == mapped_user.as_groups, (
+        "Mapper user as_groups should not be changed"
+    )
+
+    # We don't mapp group members within the groups.
+    mapped_group = GroupReviewer("IS_A_GROUP:group", blocking=True, members={"jsmith"})
+    inverted_group = resolver.invert_one(mapped_group)
+    assert inverted_group == GroupReviewer("group"), "Mapped group should be restored"
+    assert inverted_group.blocking == mapped_group.blocking, (
+        "Mapped group blocking flag should not be changed"
+    )
+    assert isinstance(inverted_group, GroupReviewer), (
+        "Mapped group should not have changed type"
+    )
+    assert inverted_group.members == mapped_group.members, (
+        "Mapper group as_groups should not be changed"
+    )
+
+    assert resolver.invert_one(UserReviewer("not-mapped")) == UserReviewer(
+        "not-mapped"
+    ), "Unmapped user should not be changed"
+
+    assert resolver.invert_reviewers([mapped_user, mapped_group]) == {
+        inverted_user,
+        inverted_group,
+    }
+
+
 def test_stdout_reviewable_add_reviewers(capsys: pytest.CaptureFixture):
     sr = StdoutReviewable()
 
