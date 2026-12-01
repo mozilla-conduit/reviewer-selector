@@ -4,6 +4,7 @@ from collections.abc import Collection
 from reviewer_selector.patch import Patch, PatchSource
 from reviewer_selector.review import (
     AddReviewersStatus,
+    MappingUserResolver,
     Reviewable,
     Reviewer,
     UserResolver,
@@ -32,6 +33,8 @@ def assign_reviewers(
     the Reviewable is not ready for review.
     """
     repos = repos or set()
+    # Use a no-op mapping resolver if none was provided.
+    resolver = resolver or MappingUserResolver("", {})
 
     if not reviewable.ready_for_review():
         logger.warning("Reviewable is not ready for review.")
@@ -46,10 +49,11 @@ def assign_reviewers(
     reviewers = rules.populate_groups(reviewers)
 
     if strategy:
-        reviewers = strategy.apply(reviewers, reviewable.reviewers)
+        reviewers = strategy.apply(
+            reviewers, resolver.invert_reviewers(reviewable.reviewers)
+        )
 
-    if resolver:
-        reviewers = set(resolver.resolve_reviewers(reviewers))
+    reviewers = set(resolver.resolve_reviewers(reviewers))
 
     try:
         status = reviewable.add_new_reviewers(reviewers)
