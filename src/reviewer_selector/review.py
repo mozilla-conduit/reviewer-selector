@@ -4,6 +4,7 @@ import sys
 from abc import ABCMeta, abstractmethod
 from collections.abc import Iterable, Mapping
 from dataclasses import asdict, dataclass, field
+from functools import cached_property
 from typing import Any, Self, override
 
 UserMap = Mapping[str, Mapping[str, str]]
@@ -226,6 +227,14 @@ class UserResolver(metaclass=ABCMeta):
     def resolve_reviewers(self, reviewers: Iterable[Reviewer]) -> Iterable[Reviewer]:
         """Update the content of the reviewers based on arbitrary criteria."""
 
+    def invert_reviewers(self, reviewers: Iterable[Reviewer]) -> set[Reviewer]:
+        """Invert the mapping on a series of reviewer"""
+        return {self.invert_one(r) for r in reviewers}
+
+    @abstractmethod
+    def invert_one(self, reviewer: Reviewer) -> Reviewer:
+        """Invert the mapping on a given reviewer"""
+
 
 class MappingUserResolver(UserResolver):
     """A UserResolver implementation doing group-prefixing and user-mapping."""
@@ -273,3 +282,20 @@ class MappingUserResolver(UserResolver):
 
             result.add(mapped_reviewer)
         return result
+
+    @override
+    def invert_one(self, reviewer: Reviewer) -> Reviewer:
+        """Invert the mapping, and remove group prefix."""
+        name = reviewer.name.removeprefix(self._group_prefix)
+
+        if name in self._inverted_user_map:
+            name = self._inverted_user_map[name]
+
+        return reviewer.mutate(name=name)
+
+    @cached_property
+    def _inverted_user_map(self) -> dict[str, str]:
+        """Invert the user map."""
+        return {
+            mapped["username"]: original for original, mapped in self._user_map.items()
+        }
