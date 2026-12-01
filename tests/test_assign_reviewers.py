@@ -13,7 +13,7 @@ def test_assign_reviewers(mock_patch: mock.Mock):
     """
     mock_reviewable = mock.MagicMock()
     mock_reviewable.ready_for_review.return_value = True
-    mock_reviewable.reviewers = {}
+    mock_reviewable.reviewers = set()
 
     mock_patch_source = mock.MagicMock()
     mock_patch_source.get_patch_subject.return_value = "patch subject"
@@ -41,7 +41,8 @@ def test_assign_reviewers(mock_patch: mock.Mock):
     mock_resolver.resolve_reviewers.side_effect = lambda reviewers_set: {
         r.mutate(name=f"resolved-{r.name}") for r in reviewers_set
     }
-
+    inverted_user = UserReviewer("inverted-reviewer")
+    mock_resolver.invert_reviewers.return_value = {inverted_user}
     mock_strategy = mock.MagicMock()
     strategy_reviewer = UserReviewer("user-from-strategy", as_groups={"strategy"})
     mock_strategy.apply.side_effect = lambda reviewers_set, _: (
@@ -68,9 +69,10 @@ def test_assign_reviewers(mock_patch: mock.Mock):
         {subject_group, non_blocking_user, collect_group}
     )
 
+    mock_resolver.invert_reviewers.assert_called_once_with(mock_reviewable.reviewers)
+
     mock_strategy.apply.assert_called_with(
-        {subject_group, non_blocking_user, collect_group},
-        mock_reviewable.reviewers,
+        {subject_group, non_blocking_user, collect_group}, {inverted_user}
     )
 
     mock_resolver.resolve_reviewers.assert_called_once_with(
