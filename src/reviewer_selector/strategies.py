@@ -56,7 +56,13 @@ class Strategy(metaclass=ABCMeta):
 
 
 class RoundRobinStrategy(Strategy):
-    """Strategy selecting one of the members of each gorup with equal probability."""
+    """Strategy selecting one of the members of each group with equal probability.
+
+    When a user is selected, the group they are standing in for is removed.
+
+    When group members are missing of fail to resolve, the group is left as-is in the
+    list.
+    """
 
     def applicable_to_group(self, group: Reviewer):
         return super().applicable_to_group(group) and group.name.endswith("-rotation")
@@ -91,10 +97,12 @@ class RoundRobinStrategy(Strategy):
                 continue
 
             if already_assigned := [
-                rev for rev in grp.members if rev in existing_user_reviewers
+                rev
+                for rev in grp.members
+                if rev in existing_user_reviewers or rev in new_reviewers
             ]:
                 logger.info(
-                    f"{self.__class__.__name__}: member(s) {already_assigned} of group {grp.name} are already assigned"
+                    f"{self.__class__.__name__}: member(s) {already_assigned} of group {grp.name} are already assigned, not selecting more ..."
                 )
                 revs = [
                     UserReviewer(rev, blocking=grp.blocking, as_groups={grp.name})

@@ -87,7 +87,27 @@ def test_round_robin_strategy_no_reassign_coverage():
         all_selected |= rrs.apply([group], [alice])
 
     assert all_selected == {alice}, (
-        "Only alice should ever be selected when already present (flacky test, rerun)"
+        "Only alice should ever be selected when already present (failures of this test may be flacky, and will require thorough investigation)"
+    )
+
+
+def test_round_robin_strategy_no_reassign_group_coverage():
+    """If a reviewer from a group has just been selected, don't select another."""
+    alice = UserReviewer("alice")
+    bob = UserReviewer("bob")
+    charlie = UserReviewer("charlie")
+
+    members = {alice, bob, charlie}
+
+    group1 = GroupReviewer("group-rotation", members={alice.name})
+    group2 = GroupReviewer("group-rotation", members={m.name for m in members})
+
+    rrs = RoundRobinStrategy()
+
+    all_selected = rrs.apply([group1, group2], [alice])
+
+    assert all_selected == {alice}, (
+        "Only alice should ever be selected when already selected for another group"
     )
 
 
