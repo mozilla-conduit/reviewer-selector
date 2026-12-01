@@ -15,6 +15,8 @@ from reviewer_selector.utils import get_http_session
 
 logger = logging.getLogger(__name__)
 
+PHABRICATOR_TOKEN_RE = re.compile(r"api-[A-Za-z0-9]{28}")
+
 
 class PhabricatorPatchSource(PatchSource):
     """A PatchSource to provide Patch data from a Phabricator revision."""
