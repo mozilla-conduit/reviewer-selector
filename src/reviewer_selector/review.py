@@ -2,7 +2,7 @@ import itertools
 import logging
 import sys
 from abc import ABCMeta, abstractmethod
-from collections.abc import Callable, Iterable, Mapping
+from collections.abc import Iterable, Mapping
 from dataclasses import asdict, dataclass, field
 from typing import Any, Self, override
 
@@ -236,7 +236,6 @@ class MappingUserResolver(UserResolver):
         self,
         group_prefix: str = "#",
         user_map: UserMap | None = None,
-        custom_map: Callable[[Reviewer], Reviewer | None] | None = None,
     ):
         """Initialise a MappingUserResolver.
 
@@ -250,15 +249,9 @@ class MappingUserResolver(UserResolver):
 
             mapping to rewrite username, if present
 
-        custom_map: Callable[[Reviewer], Reviewer | None]
-
-            custom mapping function, which bypass the internal logic if it return a
-        value for the current reviewer
-
         """
         self._group_prefix = group_prefix
         self._user_map = user_map or {}
-        self._custom_map = custom_map
 
     @override
     def resolve_reviewers(self, reviewers: Iterable[Reviewer]) -> Iterable[Reviewer]:
@@ -267,10 +260,6 @@ class MappingUserResolver(UserResolver):
         Each entry is unique."""
         result: set[Reviewer] = set()
         for r in reviewers:
-            if self._custom_map and (mapped_reviewer := self._custom_map(r)):
-                result.add(mapped_reviewer)
-                continue
-
             mapped_reviewer = r
             if r.is_group:
                 mapped = f"{self._group_prefix}{r.name}"
