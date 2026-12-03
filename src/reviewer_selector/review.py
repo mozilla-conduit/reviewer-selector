@@ -65,9 +65,8 @@ class Reviewer:
     def _merge_metadata(self, other: Reviewer) -> dict[str, Any]:
         """Merge metadata, favouring the other's, except if None."""
         metadata = self.metadata.copy()
-        for k, v in other.metadata.items():
-            if v is not None:
-                metadata[k] = v
+
+        metadata.update({k: v for k, v in other.metadata.items() if v is not None})
 
         return metadata
 
