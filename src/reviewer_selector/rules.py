@@ -63,10 +63,9 @@ class Rules(Sized):
             if self.rule_matches_files(rule, changed_files):
                 logger.info(f"Rule {rule['id']} ({rule['name']}) matches files")
                 rule_reviewers = self.get_rule_reviewers(rule)
-                for r in rule_reviewers:
-                    if r not in reviewers:
-                        reviewers[r] = r
-                        continue
+                added_reviewers = {r: r for r in rule_reviewers if r not in reviewers}
+                updated_reviewers = [r for r in rule_reviewers if r in reviewers]
+                for r in updated_reviewers:
                     reviewers[r] = reviewers[r].merge(r)
         return set(reviewers.values())
 
