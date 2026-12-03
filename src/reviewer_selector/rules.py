@@ -67,6 +67,7 @@ class Rules(Sized):
                 updated_reviewers = [r for r in rule_reviewers if r in reviewers]
                 for r in updated_reviewers:
                     reviewers[r] = reviewers[r].merge(r)
+                reviewers.update(added_reviewers)
         return set(reviewers.values())
 
     def populate_groups(self, reviewers: Iterable[Reviewer]) -> set[Reviewer]:
