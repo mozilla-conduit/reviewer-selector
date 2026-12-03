@@ -1,0 +1,95 @@
+from unittest import mock
+
+from reviewer_selector import GroupReviewer, UserReviewer
+from reviewer_selector.assign_reviewers import assign_reviewers
+
+
+@mock.patch("reviewer_selector.assign_reviewers.Patch")
+def test_assign_reviewers(mock_patch: mock.Mock):
+    """Make sure everything is exercised and wired through.
+
+    We mock all parameters, so we control what they return, and ensure that this is what
+    is used next in the resolution chain.
+    """
+    mock_reviewable = mock.MagicMock()
+    mock_reviewable.ready_for_review.return_value = True
+    mock_reviewable.reviewers = set()
+
+    mock_patch_source = mock.MagicMock()
+    mock_patch_source.get_patch_subject.return_value = "patch subject"
+    mock_patch_source.patch = "patch"
+
+    mock_patch.return_value = mock_patch
+    # We abuse as_groups here to make sure it's preserved and flattened.
+    non_blocking_user = UserReviewer("user", blocking=False, as_groups={"subject"})
+    subject_group = GroupReviewer("group-from-subject")
+    mock_patch.get_subject_reviewers.return_value = {subject_group, non_blocking_user}
+
+    mock_rules = mock.MagicMock()
+    # Ditto re: as_groups.
+    blocking_user = UserReviewer("user", blocking=True, as_groups={"collect"})
+    collect_group = GroupReviewer("group-from-rules")
+    mock_rules.collect_reviewers.return_value = {collect_group, blocking_user}
+    mock_rules.populate_groups.side_effect = lambda reviewers_set: {
+        r.mutate(members={"populated-members"}) if r.is_group else r
+        for r in reviewers_set
+    }
+
+    mock_repos = {"repo1", "repo2"}
+
+    mock_resolver = mock.MagicMock()
+    mock_resolver.resolve_reviewers.side_effect = lambda reviewers_set: {
+        r.mutate(name=f"resolved-{r.name}") for r in reviewers_set
+    }
+    inverted_user = UserReviewer("inverted-reviewer")
+    mock_resolver.invert_reviewers.return_value = {inverted_user}
+    mock_strategy = mock.MagicMock()
+    strategy_reviewer = UserReviewer("user-from-strategy", as_groups={"strategy"})
+    mock_strategy.apply.side_effect = lambda reviewers_set, _: (
+        reviewers_set | {strategy_reviewer}
+    )
+
+    assign_reviewers(
+        mock_reviewable,
+        mock_patch_source,
+        mock_rules,
+        extra_info=["extra_info"],
+        repos=mock_repos,
+        resolver=mock_resolver,
+        strategy=mock_strategy,
+    )
+
+    mock_patch.assert_called_with("patch", "patch subject")
+    mock_patch.get_subject_reviewers.assert_called_once()
+
+    mock_reviewable.ready_for_review.assert_called_once()
+
+    mock_rules.collect_reviewers.assert_called_once_with(mock_patch, mock_repos)
+    mock_rules.populate_groups.assert_called_once_with(
+        {subject_group, non_blocking_user, collect_group}
+    )
+
+    mock_resolver.invert_reviewers.assert_called_once_with(mock_reviewable.reviewers)
+
+    mock_strategy.apply.assert_called_with(
+        {subject_group, non_blocking_user, collect_group}, {inverted_user}
+    )
+
+    mock_resolver.resolve_reviewers.assert_called_once_with(
+        {subject_group, non_blocking_user, collect_group, strategy_reviewer}
+    )
+
+    mock_reviewable.add_new_reviewers.assert_called_once()
+    for rev in mock_reviewable.add_new_reviewers.call_args.args[0]:
+        if rev.name in ["resolved-group-from-rules", "resolved-group-from-subject"]:
+            assert rev.members == {"populated-members"}, (
+                f"Missing populated members on group {rev}"
+            )
+        elif rev.name == "resolved-user":
+            assert rev.blocking, (
+                f"Reviewer {rev} should have been flattened as blocking"
+            )
+        else:
+            assert rev.name == "resolved-user-from-strategy", (
+                f"Unexpected reviewer {rev}"
+            )
