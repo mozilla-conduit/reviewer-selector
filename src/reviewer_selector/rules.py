@@ -7,7 +7,7 @@ from typing import Any, Self
 import regex
 
 from reviewer_selector.patch import Patch
-from reviewer_selector.review import Reviewer
+from reviewer_selector.review import GroupReviewer, Reviewer, UserReviewer
 
 RulesData = Mapping[str, Any]
 Rule = Mapping[str, Any]
@@ -48,7 +48,7 @@ class Rules(Sized):
         """Return set of Reviewers from matching rules."""
 
         changed_files = list(patch.get_changed_files())
-        reviewers: set[Reviewer] = set()
+        reviewers: dict[Reviewer, Reviewer] = {}
 
         repos = set(repos)
         if not repos:
@@ -62,8 +62,42 @@ class Rules(Sized):
                 continue
             if self.rule_matches_files(rule, changed_files):
                 logger.info(f"Rule {rule['id']} ({rule['name']}) matches files")
-                reviewers.update(self.get_rule_reviewers(rule))
-        return reviewers
+                rule_reviewers = self.get_rule_reviewers(rule)
+                added_reviewers = {r: r for r in rule_reviewers if r not in reviewers}
+                updated_reviewers = [r for r in rule_reviewers if r in reviewers]
+                for r in updated_reviewers:
+                    reviewers[r] = reviewers[r].merge(r)
+                reviewers.update(added_reviewers)
+        return set(reviewers.values())
+
+    def populate_groups(self, reviewers: Iterable[Reviewer]) -> set[Reviewer]:
+        """Populate members attribute of GroupReviewers based on the Rule-set."""
+        # We need a dict so we can access and update existing entries.
+        rdict = {r: r for r in reviewers}
+
+        rules_groups = self.get_rules().get("groups", {})
+
+        updated_reviewers = {}
+        for group in rdict:
+            if not isinstance(group, GroupReviewer):
+                continue
+
+            if not rules_groups.get(group.name):
+                logger.warning(f"Cannot resolve members of {group.name}")
+                continue
+
+            group_members = set(rules_groups.get(group.name, {}).get("members") or {})
+            if not group_members:
+                logger.warning(f"Empty or missing members for {group.name}")
+                continue
+
+            updated_reviewers[group] = group.mutate(
+                members=group.members | group_members
+            )
+
+        rdict.update(updated_reviewers)
+
+        return set(rdict.values())
 
     def rule_matches_repos(self, rule: Rule, repos: Iterable[str]) -> bool:
         """Check if rule passes repository filter."""
@@ -117,10 +151,11 @@ class Rules(Sized):
             if action.get("type") == "add-reviewers":
                 action_reviewers_set: set[str] = set()
                 for reviewer in action.get("reviewers", []):
+                    is_group = reviewer.get("is_group", False)
+                    reviewer_class = GroupReviewer if is_group else UserReviewer
                     result.add(
-                        Reviewer(
+                        reviewer_class(
                             name=reviewer["target"],
-                            is_group=reviewer.get("is_group", False),
                             blocking=reviewer.get("blocking", False),
                         )
                     )

@@ -10,7 +10,7 @@ from reviewer_selector.lib.phabricator import (
     PhabricatorRevisionStatus,
 )
 from reviewer_selector.patch import PatchSource
-from reviewer_selector.review import Reviewable, Reviewer
+from reviewer_selector.review import GroupReviewer, Reviewable, Reviewer, UserReviewer
 from reviewer_selector.utils import get_http_session
 
 logger = logging.getLogger(__name__)
@@ -139,9 +139,8 @@ class PhabricatorReviewable(Reviewable):
 
         blocking = metadata.get("blocking", False)
 
-        return Reviewer(
-            name=name, blocking=blocking, is_group=is_group, metadata=metadata
-        )
+        reviewer_class = GroupReviewer if is_group else UserReviewer
+        return reviewer_class(name=name, blocking=blocking, metadata=metadata)
 
     @override
     def add_reviewers(self, reviewers: Iterable[Reviewer]) -> int:
@@ -443,9 +442,7 @@ class PhabricatorRevision:
     def rev_id(self) -> int:
         return int(self.rev_monogram.removeprefix("D"))
 
-    def edit_transaction(
-        self, ttype: str, value: list[str] | str
-    ) -> dict[str, Any]:
+    def edit_transaction(self, ttype: str, value: list[str] | str) -> dict[str, Any]:
         tx = self.phab.call_conduit(
             "differential.revision.edit",
             objectIdentifier=self.metadata["phid"],

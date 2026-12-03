@@ -2,7 +2,7 @@ from unittest import mock
 
 import pytest
 
-from reviewer_selector.review import Reviewer
+from reviewer_selector.review import GroupReviewer, UserReviewer
 from reviewer_selector.rules import Rules, RulesData
 
 
@@ -335,7 +335,7 @@ def test_rule_extracts_reviewers():
     }
     rules = Rules({"rules": [rule]})
     reviewers = rules.get_rule_reviewers(rule)
-    assert Reviewer("jsmith") in reviewers
+    assert UserReviewer("jsmith") in reviewers
 
 
 def test_rule_extracts_groups():
@@ -351,7 +351,7 @@ def test_rule_extracts_groups():
     }
     rules = Rules({"rules": [rule]})
     reviewers = rules.get_rule_reviewers(rule)
-    assert Reviewer("my-group", is_group=True) in reviewers
+    assert GroupReviewer("my-group") in reviewers
 
 
 def test_rule_extracts_blocking():
@@ -361,13 +361,15 @@ def test_rule_extracts_blocking():
         "actions": [
             {
                 "type": "add-reviewers",
-                "reviewers": [{"target": "my-group", "blocking": True}],
+                "reviewers": [
+                    {"target": "my-group", "is_group": True, "blocking": True}
+                ],
             }
         ],
     }
     rules = Rules({"rules": [rule]})
     reviewers = rules.get_rule_reviewers(rule)
-    assert Reviewer("my-group", blocking=True) in reviewers
+    assert GroupReviewer("my-group", blocking=True) in reviewers
 
 
 def test_rule_multiple_reviewers():
@@ -412,12 +414,14 @@ def test_rule_ignores_non_reviewer_actions():
 def test_rule_collects_from_matching_rules(sample_rules_data: dict):
     rules = Rules(sample_rules_data)
     patch = mock.MagicMock()
-    patch.get_changed_files = lambda: ["/locales/en/messages.ftl"]
+    patch.get_changed_files = lambda: ["/testing/locales/en/messages.ftl"]
 
     reviewers = list(rules.collect_reviewers(patch, []))
 
-    assert Reviewer("fluent-reviewers", is_group=True) in reviewers
-    assert Reviewer("ent:fluent-reviewers", is_group=True) in reviewers
+    assert GroupReviewer("fluent-reviewers") in reviewers  # H1
+    assert GroupReviewer("ent:fluent-reviewers") in reviewers  # H4
+    assert GroupReviewer("test-reviewers") in reviewers  # H3
+    assert UserReviewer("jdoe") in reviewers  # H3
 
 
 def test_rule_respects_repo_filter(sample_rules_data: dict):
@@ -427,7 +431,7 @@ def test_rule_respects_repo_filter(sample_rules_data: dict):
 
     reviewers = list(rules.collect_reviewers(patch, ["firefox-autoland"]))
 
-    assert Reviewer("jsmith") in reviewers
+    assert UserReviewer("jsmith") in reviewers
 
 
 def test_rule_excludes_non_matching_repo(sample_rules_data: dict):
@@ -437,12 +441,39 @@ def test_rule_excludes_non_matching_repo(sample_rules_data: dict):
 
     reviewers = list(rules.collect_reviewers(patch, ["comm-central"]))
 
-    assert Reviewer("jsmith") not in reviewers
+    assert UserReviewer("jsmith") not in reviewers
 
 
 def test_rule_deduplicates_reviewers(sample_rules_data: dict):
-    # If same reviewer appears in multiple rules, should only appear once
+    # If the same reviewer appears in multiple rules, it should only appear once.
+    # If one is blocking, it's the one that should be retained.
+    sample_rules_data["rules"].append(
+        {
+            "id": "H99",
+            "name": "H99",
+            "conditions": [
+                {
+                    "type": "differential-affected-files",
+                    "operator": "matches-regexp",
+                    "value": r".*$",
+                }
+            ],
+            "actions": [
+                {
+                    "type": "add-reviewers",
+                    "reviewers": [
+                        {
+                            "target": "fluent-reviewers",
+                            "is_group": True,
+                            "blocking": True,
+                        }
+                    ],
+                }
+            ],
+        },
+    )
     rules = Rules(sample_rules_data)
+
     patch = mock.MagicMock()
     patch.get_changed_files = lambda: [
         "/testing/test.ftl"
@@ -451,7 +482,56 @@ def test_rule_deduplicates_reviewers(sample_rules_data: dict):
     reviewers = list(rules.collect_reviewers(patch, []))
 
     # Count occurrences
-    assert len([r for r in reviewers if r.name == "fluent-reviewers"]) <= 1
+    fluent_reviewers = [r for r in reviewers if r.name == "fluent-reviewers"]
+    assert len(fluent_reviewers) == 1, "Reviewers should be deduplicated"
+    assert fluent_reviewers[0].blocking == True, (
+        "Blocking reviewers should be retained when collecting reviewers"
+    )
+
+
+def test_rule_populate_groups(sample_rules_data: dict):
+    rules = Rules(sample_rules_data)
+
+    fluent_reviewers = GroupReviewer("fluent-reviewers")
+    ent_fluent_reviewers = GroupReviewer("ent:fluent-reviewers")
+    alice = UserReviewer("alice")
+    bob = UserReviewer("bob")  # Test that missing reviewers are added.
+    charlie = UserReviewer("charlie")
+    confusingly_named_user = UserReviewer(
+        "ent:fluent-reviewers"
+    )  # This user should not collide with the group by the same name.
+    reviewers = [
+        alice,
+        charlie,
+        fluent_reviewers,
+        ent_fluent_reviewers,
+        confusingly_named_user,
+    ]
+
+    updated_reviewers = rules.populate_groups(reviewers)
+
+    assert all(r in updated_reviewers for r in reviewers), (
+        "All existing reviewers should still be present"
+    )
+    # Get the updated frozen dataclass from the set. There should be exactly one.
+    updated_fluent_reviewers = next(
+        r for r in updated_reviewers if r.name == fluent_reviewers.name
+    )
+    assert isinstance(updated_fluent_reviewers, GroupReviewer), (
+        "Updated fluent-reviewers is not a GroupReviewer"
+    )
+    assert all(r in updated_fluent_reviewers.members for r in [alice.name, bob.name]), (
+        "All group members should have been populated on the fluent-reviewers object"
+    )
+    updated_ent_fluent_reviewers = next(
+        r
+        for r in updated_reviewers
+        if r.name == ent_fluent_reviewers.name
+        if r.is_group
+    )
+    assert all(r in updated_ent_fluent_reviewers.members for r in [bob.name]), (
+        "All group members should have been populated on the ent:fluent-reviewers object"
+    )
 
 
 @pytest.mark.parametrize(

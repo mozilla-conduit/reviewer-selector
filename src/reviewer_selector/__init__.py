@@ -6,7 +6,14 @@ from .phabricator import (
     PhabricatorReviewable,
     PhabricatorRevision,
 )
-from .review import Reviewable, StdoutReviewable, UserResolver
+from .review import (
+    GroupReviewer,
+    Reviewable,
+    Reviewer,
+    StdoutReviewable,
+    UserResolver,
+    UserReviewer,
+)
 from .rules import Rules
 from .taskcluster import Taskcluster
 
@@ -15,16 +22,19 @@ __all__ = [
     "GitHubPR",
     "GitHubPatchSource",
     "GitHubReviewable",
+    "GroupReviewer",
     "Patch",
     "PatchSource",
     "PhabricatorPatchSource",
     "PhabricatorReviewable",
     "PhabricatorRevision",
     "Reviewable",
+    "Reviewer",
     "Rules",
     "StdinPatchSource",
     "StdoutReviewable",
     "Taskcluster",
     "UserResolver",
+    "UserReviewer",
     "cli",
 ]

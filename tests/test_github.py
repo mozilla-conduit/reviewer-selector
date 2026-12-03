@@ -10,7 +10,12 @@ from requests.exceptions import HTTPError
 from requests_mock.mocker import Mocker
 
 from reviewer_selector.github import GITHUB_PILOT_REPO, GITHUB_PILOT_TEAM, GitHubPR
-from reviewer_selector.review import AddReviewersStatus, Reviewer
+from reviewer_selector.review import (
+    AddReviewersStatus,
+    GroupReviewer,
+    Reviewer,
+    UserReviewer,
+)
 from reviewer_selector.rules import Rules
 
 
@@ -101,27 +106,27 @@ def test_github_user_resolver(
             Rules({"github_users": {"jsmith": {"username": "jsmith-default"}}}),
         )
         reviewers = {
-            Reviewer("jsmith", False),
-            Reviewer("fluent-reviewers", True),
-            Reviewer("ent:fluent-reviewers", True),
-            Reviewer("/ent:normalise-this", True),
+            UserReviewer("jsmith"),
+            GroupReviewer("fluent-reviewers"),
+            GroupReviewer("ent:fluent-reviewers"),
+            GroupReviewer("/ent:normalise-this"),
         }
 
         resolved = gh.user_resolver.resolve_reviewers(reviewers)
 
     if in_tree_status == 200:
-        assert Reviewer("jsmith-gh", False) in resolved, "GitHub user should be mapped"
+        assert UserReviewer("jsmith-gh") in resolved, "GitHub user should be mapped"
     else:
-        assert Reviewer("jsmith-default", False) in resolved, (
+        assert UserReviewer("jsmith-default") in resolved, (
             "GitHub user should be mapped to the default rules"
         )
-    assert Reviewer("fluent-reviewers", True) in resolved, (
+    assert GroupReviewer("fluent-reviewers") in resolved, (
         "Review group should not be prefixed"
     )
-    assert Reviewer("ent:fluent-reviewers", True) in resolved, (
+    assert GroupReviewer("ent:fluent-reviewers") in resolved, (
         "Enterprise teams should be unchanged"
     )
-    assert Reviewer("ent:normalise-this", True) in resolved, (
+    assert GroupReviewer("ent:normalise-this") in resolved, (
         "Enterprise teams should be normalised"
     )
 
@@ -153,10 +158,10 @@ def test_github_api_request_errors(caplog: pytest.LogCaptureFixture):
         (
             (),
             (
-                Reviewer("test-reviewer", False),
-                Reviewer("jsmith", False),
-                Reviewer("fluent-reviewers", True),
-                Reviewer("ent:fluent-reviewers", True),
+                UserReviewer("test-reviewer"),
+                UserReviewer("jsmith"),
+                GroupReviewer("fluent-reviewers"),
+                GroupReviewer("ent:fluent-reviewers"),
             ),
             # Only new reviewers.
             1,
@@ -164,12 +169,12 @@ def test_github_api_request_errors(caplog: pytest.LogCaptureFixture):
         ),
         (
             (
-                Reviewer("test-reviewer", False),
-                Reviewer("fluent-reviewers", True),
+                UserReviewer("test-reviewer"),
+                GroupReviewer("fluent-reviewers"),
             ),
             (
-                Reviewer("jsmith", False),
-                Reviewer("ent:fluent-reviewers", True),
+                UserReviewer("jsmith"),
+                GroupReviewer("ent:fluent-reviewers"),
             ),
             # Initial + new reviewers.
             2,
@@ -177,10 +182,10 @@ def test_github_api_request_errors(caplog: pytest.LogCaptureFixture):
         ),
         (
             (
-                Reviewer("test-reviewer", False),
-                Reviewer("jsmith", False),
-                Reviewer("fluent-reviewers", True),
-                Reviewer("ent:fluent-reviewers", True),
+                UserReviewer("test-reviewer"),
+                UserReviewer("jsmith"),
+                GroupReviewer("fluent-reviewers"),
+                GroupReviewer("ent:fluent-reviewers"),
             ),
             (),
             # Only initial reviewers.
@@ -327,8 +332,8 @@ def test_github_reviewable_reviewers_already_reviewed(
         gh.set_app_credentials(app_id="THE_APP_ID", app_privkey="THE_APP_PRIVKEY")
 
         assert gh.reviewable.reviewers == {
-            Reviewer("test-reviewer"),
-            Reviewer("already-reviewed"),
+            UserReviewer("test-reviewer"),
+            UserReviewer("already-reviewed"),
         }
 
 
@@ -342,11 +347,11 @@ def test_github_reviewable_add_reviewers_retry(
 ):
     caplog.set_level(logging.INFO)
 
-    rejected_enterprise_team = Reviewer("ent:fluent-reviewers", True)
+    rejected_enterprise_team = GroupReviewer("ent:fluent-reviewers")
     expected_reviewers = [
-        Reviewer("test-reviewer", False),
-        Reviewer("jsmith", False),
-        Reviewer("fluent-reviewers", True),
+        UserReviewer("test-reviewer"),
+        UserReviewer("jsmith"),
+        GroupReviewer("fluent-reviewers"),
     ]
     reviewers = expected_reviewers + [rejected_enterprise_team]
 
@@ -435,11 +440,11 @@ def test_github_reviewable_add_reviewers_noretry(
     configurable_mocked_github_request: Callable,
     caplog: pytest.LogCaptureFixture,
 ):
-    rejected_enterprise_team = Reviewer("ent:fluent-reviewers", True)
+    rejected_enterprise_team = GroupReviewer("ent:fluent-reviewers")
     expected_reviewers = [
-        Reviewer("test-reviewer", False),
-        Reviewer("jsmith", False),
-        Reviewer("fluent-reviewers", True),
+        UserReviewer("test-reviewer"),
+        UserReviewer("jsmith"),
+        GroupReviewer("fluent-reviewers"),
     ]
     reviewers = expected_reviewers + [rejected_enterprise_team]
 

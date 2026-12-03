@@ -6,7 +6,7 @@ import pytest
 
 from reviewer_selector import StdinPatchSource
 from reviewer_selector.patch import Patch
-from reviewer_selector.review import Reviewer
+from reviewer_selector.review import GroupReviewer, Reviewer, UserReviewer
 
 
 def test_patch_extracts_file_paths(sample_diff: str):
@@ -55,38 +55,38 @@ def test_parse_subject_reviewers(subject: str, expected: list[str]):
     "subject,expected",
     (
         ("a commit message", set()),
-        ("a commit message r=bob", {Reviewer("bob")}),
-        ("a commit message r?bob", {Reviewer("bob")}),
-        ("a commit message r=#bob", {Reviewer("bob", is_group=True)}),
+        ("a commit message r=bob", {UserReviewer("bob")}),
+        ("a commit message r?bob", {UserReviewer("bob")}),
+        ("a commit message r=#bob", {GroupReviewer("bob")}),
         (
             "a commit message r?#bob!",
-            {Reviewer("bob", is_group=True, blocking=True)},
+            {GroupReviewer("bob", blocking=True)},
         ),
         (
             "a commit message r=bob,#alice!",
-            {Reviewer("bob"), Reviewer("alice", is_group=True, blocking=True)},
+            {UserReviewer("bob"), GroupReviewer("alice", blocking=True)},
         ),
         (
             "a commit message r?#ent:infra-testing-reviewers,alice!,bob",
             {
-                Reviewer("ent:infra-testing-reviewers", is_group=True),
-                Reviewer("alice", blocking=True),
-                Reviewer("bob"),
+                GroupReviewer("ent:infra-testing-reviewers"),
+                UserReviewer("alice", blocking=True),
+                UserReviewer("bob"),
             },
         ),
         (
             "a commit message r=#ent:infra-testing-reviewers,alice!,bob",
             {
-                Reviewer("ent:infra-testing-reviewers", is_group=True),
-                Reviewer("alice", blocking=True),
-                Reviewer("bob"),
+                GroupReviewer("ent:infra-testing-reviewers"),
+                UserReviewer("alice", blocking=True),
+                UserReviewer("bob"),
             },
         ),
         (
             "reviewer=alice r=#ent:infra-testing-reviewers,bob",
             {
-                Reviewer("ent:infra-testing-reviewers", is_group=True),
-                Reviewer("bob"),
+                GroupReviewer("ent:infra-testing-reviewers"),
+                UserReviewer("bob"),
             },
         ),
     ),
