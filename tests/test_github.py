@@ -16,7 +16,7 @@ from reviewer_selector.review import (
     Reviewer,
     UserReviewer,
 )
-from reviewer_selector.rules import Rules
+from reviewer_selector.rules import HeraldRules
 
 
 def test_github_url_handling():
@@ -75,7 +75,7 @@ def test_github_rules_caching(mocked_github_request: Mocker, sample_rules_data: 
         )
         gh = GitHubPR(
             "https://github.com/mozilla-conduit/reviewer-selector/pull/18",
-            Rules({"github_users": {"jsmith": {"username": "jsmith-default"}}}),
+            HeraldRules({"github_users": {"jsmith": {"username": "jsmith-default"}}}),
         )
 
         _ = gh.rules
@@ -103,7 +103,7 @@ def test_github_user_resolver(
 
         gh = GitHubPR(
             "https://github.com/mozilla-conduit/reviewer-selector/pull/18",
-            Rules({"github_users": {"jsmith": {"username": "jsmith-default"}}}),
+            HeraldRules({"github_users": {"jsmith": {"username": "jsmith-default"}}}),
         )
         reviewers = {
             UserReviewer("jsmith"),
