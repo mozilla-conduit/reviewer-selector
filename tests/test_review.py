@@ -3,7 +3,7 @@ from unittest import mock
 
 import pytest
 
-from reviewer_selector import StdoutReviewable
+from reviewer_selector import HeraldRules, StdoutReviewable
 from reviewer_selector.review import (
     AddReviewersStatus,
     GroupReviewer,
@@ -256,8 +256,10 @@ def test_reviewer_mutate():
 
 
 def test_user_resolves_user_with_map(sample_rules_data: dict):
+    rules = HeraldRules(sample_rules_data)
     resolver = MappingUserResolver(
-        group_prefix="IS_A_GROUP:", user_map=sample_rules_data["github_users"]
+        group_prefix="IS_A_GROUP:",
+        user_map=MappingUserResolver.build_user_map(list(rules.users.values())),
     )
     reviewers = {
         UserReviewer("jsmith"),

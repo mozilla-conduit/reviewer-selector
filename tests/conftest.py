@@ -867,9 +867,12 @@ def sample_rules_data() -> dict[str, Any]:
             },
         ],
         "groups": {
-            "fluent-reviewers": {"members": ["alice", "bob"]},
+            "fluent-reviewers": {
+                "display_name": "Fluent reviewers",
+                "members": ["alice", "bob"],
+            },
             "test-reviewers": {"members": ["charlie"]},
-            "ent:fluent-reviewers": {"members": ["bob"]},
+            "ent:fluent-reviewers": {"id": "enterprise-team", "members": ["bob"]},
         },
         "github_users": {
             "alice": {"username": "alice-gh"},

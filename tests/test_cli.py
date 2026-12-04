@@ -15,7 +15,7 @@ from reviewer_selector import cli
 from reviewer_selector.cli import get_env_secret, get_tc_secret
 from reviewer_selector.phabricator import PhabricatorRevision
 from reviewer_selector.review import GroupReviewer
-from reviewer_selector.rules import Rules
+from reviewer_selector.rules import HeraldRules
 from tests.phabricator_double import PhabricatorDouble
 
 MAIN_SCRIPT = "reviewer-selector"
@@ -144,7 +144,7 @@ def test_subject_reviewer(
 
 
 @mock.patch("reviewer_selector.patch.Patch.get_subject_reviewers")
-@mock.patch("reviewer_selector.rules.Rules.collect_reviewers")
+@mock.patch("reviewer_selector.rules.HeraldRules.collect_reviewers")
 def test_subject_reviewer_blocking(
     mock_rules_collect_reviewers: mock.Mock,
     mock_patch_get_subject_reviewers: mock.Mock,
@@ -216,7 +216,7 @@ def test_github(
 @mock.patch(
     "reviewer_selector.github.GitHubPatchSource.patch", new_callable=PropertyMock
 )
-@mock.patch("reviewer_selector.Rules.collect_reviewers")
+@mock.patch("reviewer_selector.rules.HeraldRules.collect_reviewers")
 def test_github_repo_added(
     mock_collect_reviewers: mock.Mock,
     mock_patch: mock.Mock,
@@ -523,7 +523,7 @@ def test_github_env(
         )
 
 
-@patch("reviewer_selector.github.Rules")
+@patch("reviewer_selector.github.HeraldRules")
 @patch("reviewer_selector.github.GitHubReviewable.add_new_reviewers")
 @patch("reviewer_selector.github.GitHubReviewable.reviewers", new_callable=PropertyMock)
 @patch("reviewer_selector.cli.tc_task_url")
@@ -552,7 +552,7 @@ def test_github_reports(
 
         Skipped for the fully successful test case.
         """
-        rules = Rules(rules_dict)
+        rules = HeraldRules(rules_dict)
         if type != "success":
             rules.errors = {"H1": ["some error", "another error"]}
         return rules

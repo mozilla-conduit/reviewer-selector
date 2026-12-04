@@ -20,7 +20,7 @@ from reviewer_selector.review import (
     StdoutReviewable,
     UserResolver,
 )
-from reviewer_selector.rules import Rules, RulesErrors
+from reviewer_selector.rules import HeraldRules, Rules, RulesErrors
 from reviewer_selector.taskcluster import Taskcluster, tc_task_url
 
 logger = logging.getLogger(__name__)
@@ -47,14 +47,15 @@ def cli() -> None:
             send_default_pii=True,
         )
 
-    rules = Rules.from_file(args.rules_file)
+    rules = HeraldRules.from_file(args.rules_file)
 
     repos = set(args.repo)
 
     # Default parameters that always work.
     patch_source = StdinPatchSource()
     resolver = MappingUserResolver(
-        args.group_prefix, rules.get_rules().get("github_users", {})
+        args.group_prefix,
+        MappingUserResolver.build_user_map(list(rules.users.values())),
     )
     reviewable = StdoutReviewable(args.reviewer_separator)
 
@@ -77,7 +78,7 @@ def cli() -> None:
     patch = Patch(patch_source.patch, patch_source.get_patch_subject())
 
     reviewers = Reviewer.flatten(
-        set(patch.get_subject_reviewers()), set(rules.collect_reviewers(patch, repos))
+        set(patch.get_subject_reviewers()), rules.collect_reviewers(patch, repos)
     )
 
     resolved: Iterable[Reviewer] = resolver.resolve_reviewers(reviewers)

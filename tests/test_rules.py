@@ -1,9 +1,22 @@
+import json
 from unittest import mock
 
 import pytest
 
+from reviewer_selector import RuleReviewGroup
 from reviewer_selector.review import GroupReviewer, UserReviewer
-from reviewer_selector.rules import Rules, RulesData
+from reviewer_selector.rules import HeraldRules, HeraldRulesData
+from reviewer_selector.types import User
+
+
+def test_rules_from_json(sample_rules_data):
+    rules_json = json.dumps(sample_rules_data)
+    rules = HeraldRules.from_json(rules_json)
+
+    assert rules.get_rules(), "Should have a non-empty rule-set"
+    assert rules.get_rules().get("rules"), "Should have non-empty rules"
+    assert "test-reviewers" in rules.groups, "Should have a test_reviewers group"
+    assert "jdoe" in rules.users, "Should have a jdoe user"
 
 
 @pytest.mark.parametrize(
@@ -23,11 +36,11 @@ from reviewer_selector.rules import Rules, RulesData
         ),
     ),
 )
-def test_rules_length(rules: RulesData):
-    assert len(Rules(rules)) == len(rules), (
+def test_rules_length(rules: HeraldRulesData):
+    assert len(HeraldRules(rules)) == len(rules), (
         "Length of Rules doesn't match underlying data"
     )
-    assert bool(Rules(rules)) == bool(rules), (
+    assert bool(HeraldRules(rules)) == bool(rules), (
         "Truthyness of Rules doesn't match underlying data"
     )
 
@@ -35,27 +48,27 @@ def test_rules_length(rules: RulesData):
 # --- Rules.rule_matches_repos tests ---
 
 
-def test_rule_no_repo_flag_always_matches():
+def test_rule_herald_no_repo_flag_always_matches():
     rule = {
         "id": "test_no_repo_flag_always_matches",
         "name": "test_no_repo_flag_always_matches",
         "conditions": [{"type": "repository", "value": ["firefox-autoland"]}],
     }
-    rules = Rules({"rules": [rule]})
+    rules = HeraldRules({"rules": [rule]})
     assert rules.rule_matches_repos(rule, []) is True
 
 
-def test_rule_without_repo_condition_matches():
+def test_rule_herald_without_repo_condition_matches():
     rule = {
-        "id": "test_rule_without_repo_condition_matches",
-        "name": "test_rule_without_repo_condition_matches",
+        "id": "test_rule_herald_without_repo_condition_matches",
+        "name": "test_rule_herald_without_repo_condition_matches",
         "conditions": [{"type": "differential-affected-files", "value": ".*"}],
     }
-    rules = Rules({"rules": [rule]})
+    rules = HeraldRules({"rules": [rule]})
     assert rules.rule_matches_repos(rule, ["firefox-autoland"]) is True
 
 
-def test_rule_matching_repos():
+def test_rule_herald_matching_repos():
     rule = {
         "id": "test_matching_repos",
         "name": "test_matching_repos",
@@ -67,11 +80,11 @@ def test_rule_matching_repos():
             }
         ],
     }
-    rules = Rules({"rules": [rule]})
+    rules = HeraldRules({"rules": [rule]})
     assert rules.rule_matches_repos(rule, ["firefox-autoland"]) is True
 
 
-def test_rule_non_matching_repo():
+def test_rule_herald_non_matching_repo():
     rule = {
         "id": "test_non_matching_repo",
         "name": "test_non_matching_repo",
@@ -83,11 +96,11 @@ def test_rule_non_matching_repo():
             }
         ],
     }
-    rules = Rules({"rules": [rule]})
+    rules = HeraldRules({"rules": [rule]})
     assert rules.rule_matches_repos(rule, ["firefox-autoland"]) is False
 
 
-def test_rule_multiple_repos():
+def test_rule_herald_multiple_repos():
     rule = {
         "id": "test_multiple_repos_in_rule",
         "name": "test_multiple_repos_in_rule",
@@ -99,11 +112,11 @@ def test_rule_multiple_repos():
             }
         ],
     }
-    rules = Rules({"rules": [rule]})
+    rules = HeraldRules({"rules": [rule]})
     assert rules.rule_matches_repos(rule, ["firefox-beta"]) is True
 
 
-def test_rule_multiple_repos_in_flag():
+def test_rule_herald_multiple_repos_in_flag():
     rule = {
         "id": "test_multiple_repos_in_flag",
         "name": "test_multiple_repos_in_flag",
@@ -115,7 +128,7 @@ def test_rule_multiple_repos_in_flag():
             }
         ],
     }
-    rules = Rules({"rules": [rule]})
+    rules = HeraldRules({"rules": [rule]})
     assert rules.rule_matches_repos(rule, ["firefox-beta", "firefox-autoland"]) is True
 
 
@@ -176,8 +189,8 @@ rule_h498 = {
         ),
     ),
 )
-def test_rule_matching_regex(rule: dict, files: list[str]):
-    rules = Rules({"rules": [rule]})
+def test_rule_herald_matching_regex(rule: dict, files: list[str]):
+    rules = HeraldRules({"rules": [rule]})
     assert rules.rule_matches_files(rule, files), (
         f"Rule {rule['id']} should have matched for {files}"
     )
@@ -192,14 +205,14 @@ def test_rule_matching_regex(rule: dict, files: list[str]):
         ),
     ),
 )
-def test_rule_non_matching_regex(rule: dict, files: list[str]):
-    rules = Rules({"rules": [rule]})
+def test_rule_herald_non_matching_regex(rule: dict, files: list[str]):
+    rules = HeraldRules({"rules": [rule]})
     assert not rules.rule_matches_files(rule, files), (
         f"Rule {rule['id']} should NOT have matched for {files}"
     )
 
 
-def test_rule_erroneous_regex(caplog: pytest.LogCaptureFixture):
+def test_rule_herald_erroneous_regex(caplog: pytest.LogCaptureFixture):
     bad_pattern = "/(?missing closing paren"
     rule_id = "H401"
     rule = {
@@ -229,7 +242,7 @@ def test_rule_erroneous_regex(caplog: pytest.LogCaptureFixture):
             }
         ],
     }
-    rules = Rules({"rules": [rule]})
+    rules = HeraldRules({"rules": [rule]})
 
     files = ["/whatever"]
     assert not rules.rule_matches_files(rule, files), (
@@ -246,7 +259,7 @@ def test_rule_erroneous_regex(caplog: pytest.LogCaptureFixture):
     assert bad_pattern in rules.errors[rule_id][0], "Bad pattern not present in errors"
 
 
-def test_rule_look_behind():
+def test_rule_herald_look_behind():
     rule = {
         "id": "H401",
         "name": "Blocked by places-reviewers",
@@ -274,7 +287,7 @@ def test_rule_look_behind():
             }
         ],
     }
-    rules = Rules({"rules": [rule]})
+    rules = HeraldRules({"rules": [rule]})
 
     should_not_match = [
         "/mobile/android/android-components/components/browser/storage-sync/src/test/java/mozilla/components/browser/storage/sync/browser-places.js"
@@ -289,7 +302,7 @@ def test_rule_look_behind():
     )
 
 
-def test_rule_any_file_matches():
+def test_rule_herald_any_file_matches():
     rule = {
         "id": "test_any_file_matches",
         "name": "test_any_file_matches",
@@ -301,7 +314,7 @@ def test_rule_any_file_matches():
             }
         ],
     }
-    rules = Rules({"rules": [rule]})
+    rules = HeraldRules({"rules": [rule]})
 
     assert (
         rules.rule_matches_files(rule, ["README.md", "src/main.py", "config.json"])
@@ -309,20 +322,20 @@ def test_rule_any_file_matches():
     )
 
 
-def test_rule_no_affected_files_condition():
+def test_rule_herald_no_affected_files_condition():
     rule = {
         "id": "test_no_affected_files_condition",
         "name": "test_no_affected_files_condition",
         "conditions": [{"type": "repository", "value": ["firefox-autoland"]}],
     }
-    rules = Rules({"rules": [rule]})
+    rules = HeraldRules({"rules": [rule]})
     assert rules.rule_matches_files(rule, ["anything.txt"]) is False
 
 
 # --- Rules.get_rule_reviewers tests ---
 
 
-def test_rule_extracts_reviewers():
+def test_rule_herald_extracts_reviewers():
     rule = {
         "id": "test_extracts_reviewers",
         "name": "test_extracts_reviewers",
@@ -333,12 +346,12 @@ def test_rule_extracts_reviewers():
             }
         ],
     }
-    rules = Rules({"rules": [rule]})
+    rules = HeraldRules({"rules": [rule]})
     reviewers = rules.get_rule_reviewers(rule)
     assert UserReviewer("jsmith") in reviewers
 
 
-def test_rule_extracts_groups():
+def test_rule_herald_extracts_groups():
     rule = {
         "id": "test_extracts_groups",
         "name": "test_extracts_groups",
@@ -349,12 +362,12 @@ def test_rule_extracts_groups():
             }
         ],
     }
-    rules = Rules({"rules": [rule]})
+    rules = HeraldRules({"rules": [rule]})
     reviewers = rules.get_rule_reviewers(rule)
     assert GroupReviewer("my-group") in reviewers
 
 
-def test_rule_extracts_blocking():
+def test_rule_herald_extracts_blocking():
     rule = {
         "id": "test_extracts_blocking",
         "name": "test_extracts_blocking",
@@ -367,12 +380,12 @@ def test_rule_extracts_blocking():
             }
         ],
     }
-    rules = Rules({"rules": [rule]})
+    rules = HeraldRules({"rules": [rule]})
     reviewers = rules.get_rule_reviewers(rule)
     assert GroupReviewer("my-group", blocking=True) in reviewers
 
 
-def test_rule_multiple_reviewers():
+def test_rule_herald_multiple_reviewers():
     rule = {
         "id": "test_multiple_reviewers",
         "name": "test_multiple_reviewers",
@@ -386,12 +399,12 @@ def test_rule_multiple_reviewers():
             }
         ],
     }
-    rules = Rules({"rules": [rule]})
+    rules = HeraldRules({"rules": [rule]})
     reviewers = rules.get_rule_reviewers(rule)
     assert len(list(reviewers)) == 2
 
 
-def test_rule_ignores_non_reviewer_actions():
+def test_rule_herald_ignores_non_reviewer_actions():
     rule = {
         "id": "test_ignores_non_reviewer_actions",
         "name": "test_ignores_non_reviewer_actions",
@@ -403,7 +416,7 @@ def test_rule_ignores_non_reviewer_actions():
             },
         ],
     }
-    rules = Rules({"rules": [rule]})
+    rules = HeraldRules({"rules": [rule]})
     reviewers = rules.get_rule_reviewers(rule)
     assert len(list(reviewers)) == 1
 
@@ -411,8 +424,8 @@ def test_rule_ignores_non_reviewer_actions():
 # --- Rules.collect_reviewers tests ---
 
 
-def test_rule_collects_from_matching_rules(sample_rules_data: dict):
-    rules = Rules(sample_rules_data)
+def test_rule_herald_collects_from_matching_rules(sample_rules_data: dict):
+    rules = HeraldRules(sample_rules_data)
     patch = mock.MagicMock()
     patch.get_changed_files = lambda: ["/testing/locales/en/messages.ftl"]
 
@@ -424,8 +437,8 @@ def test_rule_collects_from_matching_rules(sample_rules_data: dict):
     assert UserReviewer("jdoe") in reviewers  # H3
 
 
-def test_rule_respects_repo_filter(sample_rules_data: dict):
-    rules = Rules(sample_rules_data)
+def test_rule_herald_respects_repo_filter(sample_rules_data: dict):
+    rules = HeraldRules(sample_rules_data)
     patch = mock.MagicMock()
     patch.get_changed_files = lambda: ["/remote/protocol.js"]
 
@@ -434,8 +447,8 @@ def test_rule_respects_repo_filter(sample_rules_data: dict):
     assert UserReviewer("jsmith") in reviewers
 
 
-def test_rule_excludes_non_matching_repo(sample_rules_data: dict):
-    rules = Rules(sample_rules_data)
+def test_rule_herald_excludes_non_matching_repo(sample_rules_data: dict):
+    rules = HeraldRules(sample_rules_data)
     patch = mock.MagicMock()
     patch.get_changed_files = lambda: ["/remote/protocol.js"]
 
@@ -444,7 +457,7 @@ def test_rule_excludes_non_matching_repo(sample_rules_data: dict):
     assert UserReviewer("jsmith") not in reviewers
 
 
-def test_rule_deduplicates_reviewers(sample_rules_data: dict):
+def test_rule_herald_deduplicates_reviewers(sample_rules_data: dict):
     # If the same reviewer appears in multiple rules, it should only appear once.
     # If one is blocking, it's the one that should be retained.
     sample_rules_data["rules"].append(
@@ -472,7 +485,7 @@ def test_rule_deduplicates_reviewers(sample_rules_data: dict):
             ],
         },
     )
-    rules = Rules(sample_rules_data)
+    rules = HeraldRules(sample_rules_data)
 
     patch = mock.MagicMock()
     patch.get_changed_files = lambda: [
@@ -489,8 +502,8 @@ def test_rule_deduplicates_reviewers(sample_rules_data: dict):
     )
 
 
-def test_rule_populate_groups(sample_rules_data: dict):
-    rules = Rules(sample_rules_data)
+def test_rule_herald_populate_groups(sample_rules_data: dict):
+    rules = HeraldRules(sample_rules_data)
 
     fluent_reviewers = GroupReviewer("fluent-reviewers")
     ent_fluent_reviewers = GroupReviewer("ent:fluent-reviewers")
@@ -500,12 +513,14 @@ def test_rule_populate_groups(sample_rules_data: dict):
     confusingly_named_user = UserReviewer(
         "ent:fluent-reviewers"
     )  # This user should not collide with the group by the same name.
+    missing_group = GroupReviewer("missing-group")
     reviewers = [
         alice,
         charlie,
         fluent_reviewers,
         ent_fluent_reviewers,
         confusingly_named_user,
+        missing_group,
     ]
 
     updated_reviewers = rules.populate_groups(reviewers)
@@ -534,6 +549,39 @@ def test_rule_populate_groups(sample_rules_data: dict):
     )
 
 
+def test_rule_herald_groups(sample_rules_data):
+    rules = HeraldRules(sample_rules_data)
+
+    rule_groups = rules.groups
+
+    for name in sample_rules_data["groups"]:
+        assert name in rule_groups, f"Missing groups {name}"
+
+    assert rule_groups["fluent-reviewers"] == RuleReviewGroup(
+        id="fluent-reviewers", display_name="Fluent reviewers", members=["alice", "bob"]
+    )
+    assert rule_groups["test-reviewers"] == RuleReviewGroup(
+        id="test-reviewers", display_name="test-reviewers", members=["charlie"]
+    )
+    assert rule_groups["ent:fluent-reviewers"] == RuleReviewGroup(
+        id="enterprise-team", display_name="enterprise-team", members=["bob"]
+    )
+
+
+def test_rule_herald_users(sample_rules_data):
+    rules = HeraldRules(sample_rules_data)
+
+    rule_users = rules.users
+
+    for name in sample_rules_data["github_users"]:
+        assert name in rule_users, f"Missing user {name}"
+
+    assert (
+        User(nick="alice", github_name="alice-gh", github_id=None)
+        in rule_users.values()
+    )
+
+
 @pytest.mark.parametrize(
     "pattern,expected",
     (
@@ -542,6 +590,6 @@ def test_rule_populate_groups(sample_rules_data: dict):
     ),
 )
 def test_safe_pattern(pattern: str, expected: str):
-    assert Rules._safe_pattern(pattern) == expected, (
+    assert HeraldRules._safe_pattern(pattern) == expected, (
         f"Unexpected pattern after sanitisation of {pattern}"
     )
