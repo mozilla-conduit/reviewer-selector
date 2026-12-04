@@ -1,36 +1,53 @@
 import json
 import logging
+from abc import ABCMeta, abstractmethod
 from collections import defaultdict
 from collections.abc import Iterable, Mapping, Sized
-from typing import Any, Self
+from typing import Any, Self, override
 
 import regex
 
 from reviewer_selector.patch import Patch
 from reviewer_selector.review import GroupReviewer, Reviewer, UserReviewer
 
-RulesData = Mapping[str, Any]
+HeraldRulesData = Mapping[str, Any]
 Rule = Mapping[str, Any]
 RulesErrors = Mapping[str, list[str]]
 
 logger = logging.getLogger(__name__)
 
 
-class Rules(Sized):
+class Rules(metaclass=ABCMeta, Sized):
+    @abstractmethod
+    def collect_reviewers(
+        self, patch: Patch, repos: Iterable[str]
+    ) -> Iterable[Reviewer]:
+        """Return set of Reviewers from matching rules."""
+
+    @abstractmethod
+    def __len__(self) -> int:
+        """Return the number of rules.
+
+        This allows an empty Rule-set to be falsey."""
+
+    @abstractmethod
+    def populate_groups(self, reviewers: Iterable[Reviewer]) -> set[Reviewer]:
+        """Populate members attribute of GroupReviewers based on the Rule-set."""
+
+
+class HeraldRules(Rules):
     """Representation of Phabricator Herald Rules."""
 
     errors: RulesErrors
 
-    _rules: RulesData
+    _rules: HeraldRulesData
 
-    def __init__(self, rules: RulesData):
+    def __init__(self, rules: HeraldRulesData):
         self._rules = rules
         self.errors = defaultdict(list)
 
     def __len__(self) -> int:
-        """Forward length queries to the underlying data.
-
-        This allows an empty Rule-set to be falsey."""
+        """Forward length queries to the underlying data."""
 
         return len(self._rules)
 
@@ -39,9 +56,10 @@ class Rules(Sized):
         with open(rules_file) as f:
             return cls(json.load(f))
 
-    def get_rules(self) -> RulesData:
+    def get_rules(self) -> HeraldRulesData:
         return self._rules
 
+    @override
     def collect_reviewers(
         self, patch: Patch, repos: Iterable[str]
     ) -> Iterable[Reviewer]:
@@ -70,6 +88,7 @@ class Rules(Sized):
                 reviewers.update(added_reviewers)
         return set(reviewers.values())
 
+    @override
     def populate_groups(self, reviewers: Iterable[Reviewer]) -> set[Reviewer]:
         """Populate members attribute of GroupReviewers based on the Rule-set."""
         # We need a dict so we can access and update existing entries.
