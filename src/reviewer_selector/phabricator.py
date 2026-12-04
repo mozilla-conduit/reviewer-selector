@@ -275,10 +275,19 @@ class PhabricatorReviewable(Reviewable):
     def ready_for_review(self) -> bool:
         """Allows to skip reviewer selection.
 
-        Criteria:
-        - only needs-review
+        Criteria: everything but
+        - abandoned
+        - published (closed)
+
+        Rationale: Phabricator will not notify reviewers until the review is in
+        PhabricatorRevision.Status.NEEDS_REVIEW state. However, the reviewer selector
+        may be called prior to the revision being in that state, and we should still
+        successfully assign reviewers.
         """
-        return self._rev.status == PhabricatorRevision.Status.NEEDS_REVIEW
+        return self._rev.status not in [
+            PhabricatorRevision.Status.ABANDONED,
+            PhabricatorRevision.Status.PUBLISHED,
+        ]
 
     def invalidate_reviewers_cache(self):
         self._rev.invalidate_metadata()
