@@ -2,8 +2,10 @@ from unittest import mock
 
 import pytest
 
+from reviewer_selector import RuleReviewGroup
 from reviewer_selector.review import GroupReviewer, UserReviewer
 from reviewer_selector.rules import HeraldRules, HeraldRulesData
+from reviewer_selector.types import User
 
 
 @pytest.mark.parametrize(
@@ -531,6 +533,39 @@ def test_rule_herald_populate_groups(sample_rules_data: dict):
     )
     assert all(r in updated_ent_fluent_reviewers.members for r in [bob.name]), (
         "All group members should have been populated on the ent:fluent-reviewers object"
+    )
+
+
+def test_rule_herald_groups(sample_rules_data):
+    rules = HeraldRules(sample_rules_data)
+
+    rule_groups = rules.groups
+
+    for name in sample_rules_data["groups"]:
+        assert name in rule_groups, f"Missing groups {name}"
+
+    assert rule_groups["fluent-reviewers"] == RuleReviewGroup(
+        id="fluent-reviewers", display_name="Fluent reviewers", members=["alice", "bob"]
+    )
+    assert rule_groups["test-reviewers"] == RuleReviewGroup(
+        id="test-reviewers", display_name="test-reviewers", members=["charlie"]
+    )
+    assert rule_groups["ent:fluent-reviewers"] == RuleReviewGroup(
+        id="enterprise-team", display_name="enterprise-team", members=["bob"]
+    )
+
+
+def test_rule_herald_users(sample_rules_data):
+    rules = HeraldRules(sample_rules_data)
+
+    rule_users = rules.users
+
+    for name in sample_rules_data["github_users"]:
+        assert name in rule_users, f"Missing user {name}"
+
+    assert (
+        User(phab_name="alice", github_name="alice-gh", github_id=None)
+        in rule_users.values()
     )
 
 

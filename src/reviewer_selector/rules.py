@@ -3,12 +3,14 @@ import logging
 from abc import ABCMeta, abstractmethod
 from collections import defaultdict
 from collections.abc import Iterable, Mapping, Sized
+from dataclasses import dataclass, field
 from typing import Any, Self, override
 
 import regex
 
 from reviewer_selector.patch import Patch
 from reviewer_selector.review import GroupReviewer, Reviewer, UserReviewer
+from reviewer_selector.types import User
 
 HeraldRulesData = Mapping[str, Any]
 Rule = Mapping[str, Any]
@@ -17,7 +19,14 @@ RulesErrors = Mapping[str, list[str]]
 logger = logging.getLogger(__name__)
 
 
-class Rules(metaclass=ABCMeta, Sized):
+@dataclass(frozen=True)
+class RuleReviewGroup:
+    id: str
+    display_name: str | None
+    members: list[str] = field(default_factory=list)
+
+
+class Rules(metaclass=ABCMeta):
     @abstractmethod
     def collect_reviewers(
         self, patch: Patch, repos: Iterable[str]
@@ -34,8 +43,18 @@ class Rules(metaclass=ABCMeta, Sized):
     def populate_groups(self, reviewers: Iterable[Reviewer]) -> set[Reviewer]:
         """Populate members attribute of GroupReviewers based on the Rule-set."""
 
+    @property
+    @abstractmethod
+    def groups(self) -> dict[str, RuleReviewGroup]:
+        """Return a list of known groups."""
 
-class HeraldRules(Rules):
+    @property
+    @abstractmethod
+    def users(self) -> dict[str, User]:
+        """Return a list of known users."""
+
+
+class HeraldRules(Rules, Sized):
     """Representation of Phabricator Herald Rules."""
 
     errors: RulesErrors
@@ -117,6 +136,39 @@ class HeraldRules(Rules):
         rdict.update(updated_reviewers)
 
         return set(rdict.values())
+
+    @override
+    @property
+    def groups(self) -> dict[str, RuleReviewGroup]:
+        """Return a list of known groups.1G"""
+        groups = {}
+
+        for name, data in self.get_rules().get("groups", {}).items():
+            if "id" not in data:
+                data["id"] = name
+            if "display_name" not in data:
+                data["display_name"] = data["id"]
+            groups[name] = RuleReviewGroup(**data)
+
+        return groups
+
+    @override
+    @property
+    def users(self) -> dict[str, User]:
+        """Return a list of known users.
+
+        XXX: This only returns users for which a GitHub mapping is known.
+        """
+        users = {}
+
+        for name, data in self.get_rules().get("github_users", {}).items():
+            users[name] = User(
+                phab_name=name,
+                github_name=data.get("username"),
+                github_id=data.get("user_id"),
+            )
+
+        return users
 
     def rule_matches_repos(self, rule: Rule, repos: Iterable[str]) -> bool:
         """Check if rule passes repository filter."""
