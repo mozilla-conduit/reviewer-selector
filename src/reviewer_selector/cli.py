@@ -54,7 +54,8 @@ def cli() -> None:
     # Default parameters that always work.
     patch_source = StdinPatchSource()
     resolver = MappingUserResolver(
-        args.group_prefix, rules.get_rules().get("github_users", {})
+        args.group_prefix,
+        MappingUserResolver.build_user_map(list(rules.users.values())),
     )
     reviewable = StdoutReviewable(args.reviewer_separator)
 

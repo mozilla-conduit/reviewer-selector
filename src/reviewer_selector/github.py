@@ -582,7 +582,10 @@ class GitHubPR(GitHubApiObject):
     def user_resolver(self) -> UserResolver:
         return MappingUserResolver(
             group_prefix="",
-            user_map=self.rules.get_rules().get("github_users", {}),
+            user_map={
+                u.phab_name: u.github_name if u.github_name else u.phab_name
+                for u in self.rules.users.values()
+            },
             custom_map=self._custom_map,
         )
 
