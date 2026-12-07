@@ -1,3 +1,4 @@
+import glob
 import json
 import logging
 from abc import ABCMeta, abstractmethod
@@ -8,6 +9,7 @@ from functools import cached_property
 from typing import Any, Self, override
 
 import regex
+import yaml
 
 from reviewer_selector.patch import Patch
 from reviewer_selector.review import GroupReviewer, Reviewer, UserReviewer
@@ -253,3 +255,131 @@ class HeraldRules(Rules, Sized):
                     + (", ".join(action_reviewers_set))
                 )
         return result
+
+
+MotsData = Mapping[str, Any]
+
+
+@dataclass(frozen=True)
+class PathRule:
+    includes: list[regex.Pattern] = field(default_factory=list)
+    excludes: list[regex.Pattern] = field(default_factory=list)
+
+    def matches_filename(self, filename: str):
+        matches = any(inre.match(filename) for inre in self.includes)
+        return matches and not any(exre.match(filename) for exre in self.excludes)
+
+
+class MotsRules(Rules):
+    _mots_data: MotsData
+
+    def __init__(self, mots_data: MotsData):
+        super().__init__()
+        self._mots_data = mots_data
+
+    @classmethod
+    def from_yaml(cls, yaml_data: str) -> Self:
+        return cls(yaml.safe_load(yaml_data))
+
+    def collect_reviewers(self, patch: Patch, repos: Iterable[str]) -> set[Reviewer]:
+        """Return set of Reviewers from matching rules.
+
+        The `repos` argument is ignored, as mots rules come from in-tree.
+        """
+
+        changed_files = list(patch.get_changed_files())
+        # Due to how path_rules are kept in a dictionary of review groups,
+        # we know we only have unique entries.
+        reviewers: set[Reviewer] = set()
+
+        for name, path_rule in self.path_rules.items():
+            if any(path_rule.matches_filename(f) for f in changed_files):
+                reviewers.add(GroupReviewer(name))
+
+        return reviewers
+
+    def __len__(self) -> int:
+        """Return the number of rules.
+
+        This allows an empty Rule-set to be falsey."""
+        return len(self.groups)
+
+    @cached_property
+    def path_rules(self) -> dict[str, PathRule]:
+        """Get a dict of review group to path matchings."""
+        path_rules = {}
+        empty_path_rule = PathRule()
+        for module_data in self._mots_data.get("modules", []):
+            group_name = module_data.get("meta", {}).get("review_group")
+            if not group_name:
+                continue
+
+            def make_re(glob_pattern: str) -> regex.Pattern:
+                return regex.compile(
+                    glob.translate(glob_pattern, recursive=True, include_hidden=True)
+                )
+
+            existing = path_rules.get(group_name) or empty_path_rule
+
+            includes = {make_re(g) for g in module_data.get("includes", [])} | set(
+                existing.includes
+            )
+            excludes = {make_re(g) for g in module_data.get("excludes", [])} | set(
+                existing.excludes
+            )
+
+            path_rules[group_name] = PathRule(
+                includes=list(includes), excludes=list(excludes)
+            )
+
+        return path_rules
+
+    @override
+    def group_members(self, group_name: str) -> set[str]:
+        try:
+            return self.groups[group_name].members
+        except KeyError:
+            raise Rules.GroupNotFound(group_name)
+
+    @override
+    @cached_property
+    def groups(self) -> dict[str, RuleReviewGroup]:
+        """Return a list of known groups.
+
+        Groups members are made of the union of all owners and peers,
+        for all modules for which they are the review group.
+        """
+        groups = {}
+        for module_data in self._mots_data.get("modules", []):
+            group_name = module_data.get("meta", {}).get("review_group")
+            if not group_name:
+                continue
+
+            # A module always has owners.
+            group_members = {o["nick"] for o in module_data["owners"]}
+            # A module may have peers.
+            group_members |= {p["nick"] for p in module_data.get("peers")}
+            # In case multiple modules have the same review group.
+            group_members |= (
+                groups[group_name].members if group_name in groups else set()
+            )
+
+            group = RuleReviewGroup(group_name, members=group_members)
+            groups[group_name] = group
+
+        return groups
+
+    @override
+    @cached_property
+    def users(self) -> dict[str, User]:
+        """Return a list of known users."""
+        users = {}
+
+        for user_data in self._mots_data.get("people", []):
+            nick = user_data["nick"]
+            users[nick] = User(
+                nick=nick,
+                bmo_id=user_data.get("bmo_id"),
+            )
+
+        return users

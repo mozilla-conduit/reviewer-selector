@@ -14,7 +14,7 @@ from .review import (
     UserResolver,
     UserReviewer,
 )
-from .rules import HeraldRules, RuleReviewGroup, Rules
+from .rules import HeraldRules, MotsRules, RuleReviewGroup, Rules
 from .taskcluster import Taskcluster
 from .types import User
 
@@ -25,6 +25,7 @@ __all__ = [
     "GitHubReviewable",
     "GroupReviewer",
     "HeraldRules",
+    "MotsRules",
     "Patch",
     "PatchSource",
     "PhabricatorPatchSource",

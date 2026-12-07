@@ -1,4 +1,5 @@
 from collections.abc import Callable, Generator
+from textwrap import dedent
 from typing import Any
 
 import pytest
@@ -781,6 +782,97 @@ def register_mock_teams_members() -> Callable:
 #
 # RULES FIXTURES
 #
+
+
+@pytest.fixture
+def sample_mots_yaml() -> str:
+    return dedent("""\
+repo: mozilla-central
+created_at: '2021-10-14T12:50:40.073465'
+updated_at: '2026-09-16T07:14:16.136609+00:00'
+export:
+  path: ./docs/mots/index.md
+  format: md
+  searchfox_enabled: true
+description: |
+  A fixture of MOTS data.
+
+aliases:
+  - &TLMC
+    nick: TLMC
+people:
+  - &alice
+    bmo_id: 1
+    name: Alice
+    nick: alice
+  - &bob
+    bmo_id: 2
+    name: Bob
+    nick: bob
+  - &charlie
+    bmo_id: 3
+    name: Charlie
+    nick: charlie
+  - &jsmith
+    bmo_id: 4
+    name: John Smith
+    nick: jsmith
+  - &jdoe
+    bmo_id: 5
+    name: John Doe
+    nick: jdoe
+modules:
+  - name: fixture-toplevel
+    description: The top level directory. Owned by the TLMC.
+    includes:
+      - README.md
+    owners:
+      - *alice
+    peers: []
+    machine_name: _toplevel
+    submodules:
+      - name: submodule
+        description: Test submodule
+        machine_name:  test_submodule
+        owners:
+          - *bob
+        peers: []
+
+  - name: H1
+    description: H1 display
+    excludes: []
+    includes:
+     - "**/*.ftl"
+    machine_name: h1
+    meta:
+      review_group: fluent-reviewers
+    owners:
+     - *alice
+    peers:
+     - *bob
+  - name: H2
+    description: H2 display
+    owners: *jsmith
+    peers: []
+    excludes: []
+    includes:
+      - remote/**
+    machine_name: h2
+    # meta:
+    #   review_group:
+  - name: H3
+    description: H3 display
+    excludes: []
+    includes:
+      - testing/**
+    machine_name: h3
+    meta:
+      review_group: test-reviewers
+    owners:
+      - *jdoe
+    peers:
+      - *charlie
+    """)
 
 
 @pytest.fixture
