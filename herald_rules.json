@@ -269,14 +269,13 @@
           "type": "repository",
           "operator": "is-any-of",
           "value": [
-            "mozilla-central",
             "firefox-autoland"
           ]
         },
         {
           "type": "differential-affected-files",
           "operator": "matches-regexp",
-          "value": "^/?((browser|toolkit|mobile/shared)/components|toolkit/mozapps)/extensions|^/?browser/extensions/(?!formautofill|pictureinpicture|report-site-issue|screenshots|webcompat|newtab)"
+          "value": "^/?((browser|toolkit|mobile/shared)/components|toolkit/mozapps)/extensions|^/?browser/extensions/(?!formautofill|ipp-activator|newtab|pictureinpicture|webcompat)"
         },
         {
           "type": "differential-reviewers",
@@ -286,8 +285,8 @@
             "zombie",
             "rpl",
             "robwu",
-            "mstriemer",
-            "willdurand"
+            "willdurand",
+            "kzar"
           ]
         },
         {
@@ -298,8 +297,8 @@
             "zombie",
             "rpl",
             "robwu",
-            "mstriemer",
-            "willdurand"
+            "willdurand",
+            "kzar"
           ]
         }
       ],
@@ -2037,7 +2036,7 @@
           "type": "add-reviewers",
           "reviewers": [
             {
-              "target": "migration-reviewers",
+              "target": "migration-reviewers-rotation",
               "blocking": true,
               "is_group": true
             }
@@ -2266,7 +2265,7 @@
           "type": "differential-reviewers",
           "operator": "include-none-of",
           "value": [
-            "frontend-codestyle-reviewers"
+            "frontend-codestyle-reviewers-rotation"
           ]
         },
         {
@@ -2280,7 +2279,7 @@
           "type": "add-reviewers",
           "reviewers": [
             {
-              "target": "frontend-codestyle-reviewers",
+              "target": "frontend-codestyle-reviewers-rotation",
               "blocking": true,
               "is_group": true
             }
@@ -4945,8 +4944,18 @@
           "type": "add-reviewers",
           "reviewers": [
             {
-              "target": "conduit-reviewers",
+              "target": "conduit-reviewers-rotation",
               "blocking": true,
+              "is_group": true
+            }
+          ]
+        },
+        {
+          "type": "add-reviewers",
+          "reviewers": [
+            {
+              "target": "conduit-reviewers",
+              "blocking": false,
               "is_group": true
             }
           ]
@@ -4955,7 +4964,7 @@
     },
     {
       "id": "H567",
-      "name": "Lando",
+      "name": "Lando / Reviewer Selector",
       "author": "shtrom_admin",
       "status": "active",
       "type": "differential-revision",
@@ -4964,7 +4973,8 @@
           "type": "repository",
           "operator": "is-any-of",
           "value": [
-            "lando"
+            "lando",
+            "reviewer-selector"
           ]
         },
         {
@@ -4980,7 +4990,7 @@
           "type": "add-reviewers",
           "reviewers": [
             {
-              "target": "lando-reviewers",
+              "target": "lando-reviewers-rotation",
               "blocking": true,
               "is_group": true
             }
@@ -5025,6 +5035,471 @@
             {
               "target": "desktop-integrations-reviewers",
               "blocking": false,
+              "is_group": true
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "H570",
+      "name": "Blocked by gfx-webrender-reviewers",
+      "author": "ohensmancrook_admin",
+      "status": "active",
+      "type": "differential-revision",
+      "conditions": [
+        {
+          "type": "repository",
+          "operator": "is-any-of",
+          "value": [
+            "firefox-autoland"
+          ]
+        },
+        {
+          "type": "differential-revision-status",
+          "operator": "is-not-any-of",
+          "value": [
+            "Abandoned",
+            "Closed",
+            "Draft",
+            "Changes Planned"
+          ]
+        },
+        {
+          "type": "differential-affected-files",
+          "operator": "matches-regexp",
+          "value": "^/gfx/(wr|webrender_bindings)/"
+        }
+      ],
+      "actions": [
+        {
+          "type": "add-reviewers",
+          "reviewers": [
+            {
+              "target": "gfx-webrender-reviewers",
+              "blocking": false,
+              "is_group": true
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "H571",
+      "name": "Blocked by gfx-webgpu-reviewers",
+      "author": "ohensmancrook_admin",
+      "status": "active",
+      "type": "differential-revision",
+      "conditions": [
+        {
+          "type": "repository",
+          "operator": "is-any-of",
+          "value": [
+            "firefox-autoland"
+          ]
+        },
+        {
+          "type": "differential-revision-status",
+          "operator": "is-not-any-of",
+          "value": [
+            "Abandoned",
+            "Closed",
+            "Draft",
+            "Changes Planned"
+          ]
+        },
+        {
+          "type": "differential-affected-files",
+          "operator": "matches-regexp",
+          "value": "^/(dom/webidl/WebGPU\\.webidl$|dom/webgpu/|gfx/wgpu_bindings/|taskcluster/kinds/toolchain-symbols-upload/kind\\.yml$|taskcluster/kinds/toolchain/dxc\\.yml$|third_party/rust/(naga|wgpu-[^/]*)/|testing/web-platform/(mozilla/)?(tests|meta)/webgpu/)"
+        }
+      ],
+      "actions": [
+        {
+          "type": "add-reviewers",
+          "reviewers": [
+            {
+              "target": "gfx-webgpu-reviewers",
+              "blocking": false,
+              "is_group": true
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "H572",
+      "name": "Blocked by gfx-webgl-reviewers",
+      "author": "ohensmancrook_admin",
+      "status": "active",
+      "type": "differential-revision",
+      "conditions": [
+        {
+          "type": "repository",
+          "operator": "is-any-of",
+          "value": [
+            "firefox-autoland"
+          ]
+        },
+        {
+          "type": "differential-revision-status",
+          "operator": "is-not-any-of",
+          "value": [
+            "Abandoned",
+            "Closed",
+            "Draft",
+            "Changes Planned"
+          ]
+        },
+        {
+          "type": "differential-affected-files",
+          "operator": "matches-regexp",
+          "value": "^/(gfx/gl/|dom/canvas/[^/]*WebGL)"
+        }
+      ],
+      "actions": [
+        {
+          "type": "add-reviewers",
+          "reviewers": [
+            {
+              "target": "gfx-webgl-reviewers",
+              "blocking": false,
+              "is_group": true
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "H573",
+      "name": "Blocked by gfx-imagelib-reviewers",
+      "author": "ohensmancrook_admin",
+      "status": "active",
+      "type": "differential-revision",
+      "conditions": [
+        {
+          "type": "repository",
+          "operator": "is-any-of",
+          "value": [
+            "firefox-autoland"
+          ]
+        },
+        {
+          "type": "differential-revision-status",
+          "operator": "is-not-any-of",
+          "value": [
+            "Abandoned",
+            "Closed",
+            "Draft",
+            "Changes Planned"
+          ]
+        },
+        {
+          "type": "differential-affected-files",
+          "operator": "matches-regexp",
+          "value": "^/(media/lib(jpeg|png|webp)|image)/"
+        }
+      ],
+      "actions": [
+        {
+          "type": "add-reviewers",
+          "reviewers": [
+            {
+              "target": "gfx-imagelib-reviewers",
+              "blocking": false,
+              "is_group": true
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "H574",
+      "name": "Blocked by gfx-angle-reviewers",
+      "author": "ohensmancrook_admin",
+      "status": "active",
+      "type": "differential-revision",
+      "conditions": [
+        {
+          "type": "repository",
+          "operator": "is-any-of",
+          "value": [
+            "firefox-autoland"
+          ]
+        },
+        {
+          "type": "differential-revision-status",
+          "operator": "is-not-any-of",
+          "value": [
+            "Abandoned",
+            "Closed",
+            "Draft",
+            "Changes Planned"
+          ]
+        },
+        {
+          "type": "differential-affected-files",
+          "operator": "matches-regexp",
+          "value": "^/(gfx|third_party)/angle/"
+        }
+      ],
+      "actions": [
+        {
+          "type": "add-reviewers",
+          "reviewers": [
+            {
+              "target": "gfx-angle-reviewers",
+              "blocking": false,
+              "is_group": true
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "H575",
+      "name": "Blocked by gfx-cairo-reviewers",
+      "author": "ohensmancrook_admin",
+      "status": "active",
+      "type": "differential-revision",
+      "conditions": [
+        {
+          "type": "repository",
+          "operator": "is-any-of",
+          "value": [
+            "firefox-autoland"
+          ]
+        },
+        {
+          "type": "differential-revision-status",
+          "operator": "is-not-any-of",
+          "value": [
+            "Abandoned",
+            "Closed",
+            "Draft",
+            "Changes Planned"
+          ]
+        },
+        {
+          "type": "differential-affected-files",
+          "operator": "matches-regexp",
+          "value": "^/gfx/cairo/"
+        }
+      ],
+      "actions": [
+        {
+          "type": "add-reviewers",
+          "reviewers": [
+            {
+              "target": "gfx-cairo-reviewers",
+              "blocking": false,
+              "is_group": true
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "H576",
+      "name": "Blocked by gfx-canvas2d-reviewers",
+      "author": "ohensmancrook_admin",
+      "status": "active",
+      "type": "differential-revision",
+      "conditions": [
+        {
+          "type": "repository",
+          "operator": "is-any-of",
+          "value": [
+            "firefox-autoland"
+          ]
+        },
+        {
+          "type": "differential-revision-status",
+          "operator": "is-not-any-of",
+          "value": [
+            "Abandoned",
+            "Closed",
+            "Draft",
+            "Changes Planned"
+          ]
+        },
+        {
+          "type": "differential-affected-files",
+          "operator": "matches-regexp",
+          "value": "^/(gfx/2d/|dom/canvas/[^/]*Webgl)"
+        }
+      ],
+      "actions": [
+        {
+          "type": "add-reviewers",
+          "reviewers": [
+            {
+              "target": "gfx-canvas2d-reviewers",
+              "blocking": false,
+              "is_group": true
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "H577",
+      "name": "Blocked by gfx-colorman-reviewers",
+      "author": "ohensmancrook_admin",
+      "status": "active",
+      "type": "differential-revision",
+      "conditions": [
+        {
+          "type": "repository",
+          "operator": "is-any-of",
+          "value": [
+            "firefox-autoland"
+          ]
+        },
+        {
+          "type": "differential-revision-status",
+          "operator": "is-not-any-of",
+          "value": [
+            "Abandoned",
+            "Closed",
+            "Draft",
+            "Changes Planned"
+          ]
+        },
+        {
+          "type": "differential-affected-files",
+          "operator": "matches-regexp",
+          "value": "^/(gfx/gl/(Color|GLBlitHelper)|gfx/qcms/)"
+        }
+      ],
+      "actions": [
+        {
+          "type": "add-reviewers",
+          "reviewers": [
+            {
+              "target": "gfx-colorman-reviewers",
+              "blocking": false,
+              "is_group": true
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "H578",
+      "name": "Blocked by gfx-skia-reviewers",
+      "author": "ohensmancrook_admin",
+      "status": "active",
+      "type": "differential-revision",
+      "conditions": [
+        {
+          "type": "repository",
+          "operator": "is-any-of",
+          "value": [
+            "firefox-autoland"
+          ]
+        },
+        {
+          "type": "differential-revision-status",
+          "operator": "is-not-any-of",
+          "value": [
+            "Abandoned",
+            "Closed",
+            "Draft",
+            "Changes Planned"
+          ]
+        },
+        {
+          "type": "differential-affected-files",
+          "operator": "matches-regexp",
+          "value": "^/gfx/skia/"
+        }
+      ],
+      "actions": [
+        {
+          "type": "add-reviewers",
+          "reviewers": [
+            {
+              "target": "gfx-skia-reviewers",
+              "blocking": false,
+              "is_group": true
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "H579",
+      "name": "Blocked by gfx-text-reviewers",
+      "author": "ohensmancrook_admin",
+      "status": "active",
+      "type": "differential-revision",
+      "conditions": [
+        {
+          "type": "repository",
+          "operator": "is-any-of",
+          "value": [
+            "firefox-autoland"
+          ]
+        },
+        {
+          "type": "differential-revision-status",
+          "operator": "is-not-any-of",
+          "value": [
+            "Abandoned",
+            "Closed",
+            "Draft",
+            "Changes Planned"
+          ]
+        },
+        {
+          "type": "differential-affected-files",
+          "operator": "matches-regexp",
+          "value": "^/(gfx/(harfbuzz|harfbuzz_glue|fontations_glue|ots|graphite2)/|gfx/(thebes|2d)/[^/]*Font|modules/(freetype2|woff2)/)"
+        }
+      ],
+      "actions": [
+        {
+          "type": "add-reviewers",
+          "reviewers": [
+            {
+              "target": "gfx-text-reviewers",
+              "blocking": false,
+              "is_group": true
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "H580",
+      "name": "version-control-tools",
+      "author": "shtrom_admin",
+      "status": "active",
+      "type": "differential-revision",
+      "conditions": [
+        {
+          "type": "differential-project-tags",
+          "operator": "include-none-of",
+          "value": [
+            "reviewer-selector"
+          ]
+        },
+        {
+          "type": "repository",
+          "operator": "is-any-of",
+          "value": [
+            "version-control-tools"
+          ]
+        }
+      ],
+      "actions": [
+        {
+          "type": "add-reviewers",
+          "reviewers": [
+            {
+              "target": "v-c-t-reviewers",
+              "blocking": true,
               "is_group": true
             }
           ]
@@ -5299,6 +5774,16 @@
         "zeid"
       ]
     },
+    "conduit-reviewers-rotation": {
+      "id": "conduit-reviewers-rotation",
+      "display_name": "conduit-reviewers-rotation",
+      "members": [
+        "ohensmancrook",
+        "sheehan",
+        "shtrom",
+        "zeid"
+      ]
+    },
     "cookie-reviewers": {
       "id": "cookie-reviewers",
       "display_name": "cookie-reviewers",
@@ -5409,6 +5894,7 @@
         "hjones",
         "jules",
         "kcochrane",
+        "mkennedy",
         "mstriemer",
         "sfoster",
         "tgiles"
@@ -5423,6 +5909,7 @@
         "emilio",
         "hjones",
         "kcochrane",
+        "mkennedy",
         "mstriemer",
         "sfoster",
         "tgiles"
@@ -5599,6 +6086,15 @@
         "mossop"
       ]
     },
+    "frontend-codestyle-reviewers-rotation": {
+      "id": "frontend-codestyle-reviewers-rotation",
+      "display_name": "frontend-codestyle-reviewers-rotation",
+      "members": [
+        "Gijs",
+        "Standard8",
+        "mossop"
+      ]
+    },
     "fxview-reviewers": {
       "id": "fxview-reviewers",
       "display_name": "fxview-reviewers",
@@ -5680,6 +6176,96 @@
         "spohl"
       ]
     },
+    "gfx-angle-reviewers": {
+      "id": "gfx-angle-reviewers",
+      "display_name": "gfx-angle-reviewers",
+      "members": [
+        "ahale",
+        "nrishel",
+        "sotaro"
+      ]
+    },
+    "gfx-cairo-reviewers": {
+      "id": "gfx-cairo-reviewers",
+      "display_name": "gfx-cairo-reviewers",
+      "members": [
+        "lsalzman",
+        "nrishel"
+      ]
+    },
+    "gfx-canvas2d-reviewers": {
+      "id": "gfx-canvas2d-reviewers",
+      "display_name": "gfx-canvas2d-reviewers",
+      "members": [
+        "aosmond",
+        "lsalzman",
+        "nrishel"
+      ]
+    },
+    "gfx-colorman-reviewers": {
+      "id": "gfx-colorman-reviewers",
+      "display_name": "gfx-colorman-reviewers",
+      "members": [
+        "ahale",
+        "bradwerth",
+        "tnikkel"
+      ]
+    },
+    "gfx-imagelib-reviewers": {
+      "id": "gfx-imagelib-reviewers",
+      "display_name": "gfx-imagelib-reviewers",
+      "members": [
+        "aosmond",
+        "tnikkel"
+      ]
+    },
+    "gfx-skia-reviewers": {
+      "id": "gfx-skia-reviewers",
+      "display_name": "gfx-skia-reviewers",
+      "members": [
+        "lsalzman",
+        "nrishel"
+      ]
+    },
+    "gfx-text-reviewers": {
+      "id": "gfx-text-reviewers",
+      "display_name": "gfx-text-reviewers",
+      "members": [
+        "jfkthame",
+        "lsalzman",
+        "nrishel"
+      ]
+    },
+    "gfx-webgl-reviewers": {
+      "id": "gfx-webgl-reviewers",
+      "display_name": "gfx-webgl-reviewers",
+      "members": [
+        "ahale",
+        "bradwerth",
+        "lsalzman"
+      ]
+    },
+    "gfx-webgpu-reviewers": {
+      "id": "gfx-webgpu-reviewers",
+      "display_name": "gfx-webgpu-reviewers",
+      "members": [
+        "ErichDonGubler",
+        "aleiserson",
+        "jimb",
+        "teoxoy"
+      ]
+    },
+    "gfx-webrender-reviewers": {
+      "id": "gfx-webrender-reviewers",
+      "display_name": "gfx-webrender-reviewers",
+      "members": [
+        "gw",
+        "lsalzman",
+        "nical",
+        "sotaro",
+        "wsmind"
+      ]
+    },
     "gtk-reviewers": {
       "id": "gtk-reviewers",
       "display_name": "gtk-reviewers",
@@ -5747,6 +6333,16 @@
     "lando-reviewers": {
       "id": "lando-reviewers",
       "display_name": "lando-reviewers",
+      "members": [
+        "ohensmancrook",
+        "sheehan",
+        "shtrom",
+        "zeid"
+      ]
+    },
+    "lando-reviewers-rotation": {
+      "id": "lando-reviewers-rotation",
+      "display_name": "lando-reviewers-rotation",
       "members": [
         "ohensmancrook",
         "sheehan",
@@ -5824,6 +6420,16 @@
         "mconley"
       ]
     },
+    "migration-reviewers-rotation": {
+      "id": "migration-reviewers-rotation",
+      "display_name": "migration-reviewers-rotation",
+      "members": [
+        "Gijs",
+        "jhirsch",
+        "mconley",
+        "niklas"
+      ]
+    },
     "mobiletest-reviewers": {
       "id": "mobiletest-reviewers",
       "display_name": "mobiletest-reviewers",
@@ -5883,10 +6489,12 @@
         "aminomancer",
         "andhuang",
         "emcminn",
+        "fterdal",
         "hanna_a",
         "jprickett",
         "mimi",
         "mviar",
+        "neeco",
         "sachung",
         "vnagireddy",
         "yazan"
@@ -6323,6 +6931,15 @@
         "mcheang"
       ]
     },
+    "v-c-t-reviewers": {
+      "id": "v-c-t-reviewers",
+      "display_name": "v-c-t reviewers",
+      "members": [
+        "jcristau",
+        "sheehan",
+        "shtrom"
+      ]
+    },
     "webcompat-reviewers": {
       "id": "webcompat-reviewers",
       "display_name": "webcompat-reviewers",
@@ -6381,7 +6998,8 @@
         "nika",
         "saschanaz",
         "smaug",
-        "tschuster"
+        "tschuster",
+        "vhilla"
       ]
     },
     "webmidi-reviewers": {
@@ -6541,6 +7159,10 @@
     "ahal": {
       "username": "ahal",
       "user_id": 273734
+    },
+    "ahale": {
+      "username": "ladyhavoc",
+      "user_id": 84682118
     },
     "ahochheiden": {
       "username": "ahochheiden",
@@ -6818,6 +7440,10 @@
       "username": "dmose",
       "user_id": 425657
     },
+    "dnguyen": {
+      "username": "danielnguyen-mozilla",
+      "user_id": 121882713
+    },
     "dpop": {
       "username": "delia-pop",
       "user_id": 89388888
@@ -6957,6 +7583,10 @@
     "gsvelto": {
       "username": "gabrielesvelto",
       "user_id": 1159312
+    },
+    "gw": {
+      "username": "gw3583",
+      "user_id": 39062770
     },
     "haik": {
       "username": "hafta",
@@ -7234,6 +7864,10 @@
       "username": "lottiehope",
       "user_id": 16718596
     },
+    "lsalzman": {
+      "username": "lsalzman",
+      "user_id": 1456849
+    },
     "ltokhtamuradova": {
       "username": "v0id20",
       "user_id": 10099813
@@ -7393,6 +8027,10 @@
     "nchevobbe": {
       "username": "nchevobbe",
       "user_id": 578107
+    },
+    "neeco": {
+      "username": "neecofabian",
+      "user_id": 48688155
     },
     "ng": {
       "username": "na-g",
@@ -7598,6 +8236,10 @@
       "username": "smaug----",
       "user_id": 9219935
     },
+    "sotaro": {
+      "username": "sotaroikeda",
+      "user_id": 1804978
+    },
     "sparky": {
       "username": "gmierz",
       "user_id": 10966989
@@ -7737,6 +8379,10 @@
     "willdurand": {
       "username": "willdurand",
       "user_id": 217628
+    },
+    "wsmind": {
+      "username": "wsmind",
+      "user_id": 859109
     },
     "yazan": {
       "username": "yazanmacki",
@@ -7930,13 +8576,6 @@
       ]
     },
     {
-      "phabricator_username": "dnguyen",
-      "reason": "no_people_directory_cookie",
-      "referenced_in": [
-        "group:credential-management-reviewers"
-      ]
-    },
-    {
       "phabricator_username": "gpalladini",
       "reason": "no_people_directory_cookie",
       "referenced_in": [
@@ -8030,7 +8669,17 @@
       "phabricator_username": "ohensmancrook_admin",
       "reason": "no_people_directory_cookie",
       "referenced_in": [
-        "H552"
+        "H552",
+        "H570",
+        "H571",
+        "H572",
+        "H573",
+        "H574",
+        "H575",
+        "H576",
+        "H577",
+        "H578",
+        "H579"
       ]
     },
     {
@@ -8074,7 +8723,8 @@
         "H556",
         "H566",
         "H567",
-        "H568"
+        "H568",
+        "H580"
       ]
     },
     {
@@ -8151,11 +8801,11 @@
     }
   ],
   "metadata": {
-    "extracted_at": "2026-11-30T04:16:55.522464Z",
-    "total_rules": 108,
-    "total_groups": 115,
-    "total_users_resolved": 336,
-    "total_users_unresolved": 38,
+    "extracted_at": "2026-12-07T07:04:18.988160Z",
+    "total_rules": 119,
+    "total_groups": 130,
+    "total_users_resolved": 343,
+    "total_users_unresolved": 37,
     "phabricator_instance": "phabricator.services.mozilla.com",
     "scrape_status": {
       "rules_complete": true,
