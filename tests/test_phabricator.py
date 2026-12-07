@@ -57,9 +57,10 @@ def test_phabricator_patch_source(
     "status,expected",
     (
         ("abandoned", False),
-        ("changes-planned", False),
-        ("draft", False),
-        ("", False),  # Ensure we tolerate invalid values.
+        ("changes-planned", True),
+        ("published", False),
+        ("draft", True),
+        ("", True),  # Ensure we tolerate invalid values.
         ("needs-review", True),
     ),
 )
