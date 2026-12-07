@@ -583,19 +583,7 @@ class GitHubPR(GitHubApiObject):
         return MappingUserResolver(
             group_prefix="",
             user_map=self.rules.get_rules().get("github_users", {}),
-            custom_map=self._custom_map,
         )
-
-    @staticmethod
-    def _custom_map(r: Reviewer) -> Reviewer | None:
-        """Custom reviewer mapping function preventing enterprise teams from being prefixed."""
-        if r.name.startswith("/ent:"):
-            # Workaround oddities in naming/display of enterprise team slugs.
-            r = r.mutate(name=r.name.removeprefix("/"))
-        if r.name.startswith("ent:"):
-            return r
-
-        return None
 
     @cached_property
     def reviewable(self) -> Reviewable:

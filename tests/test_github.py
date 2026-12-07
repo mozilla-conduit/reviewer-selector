@@ -109,7 +109,6 @@ def test_github_user_resolver(
             UserReviewer("jsmith"),
             GroupReviewer("fluent-reviewers"),
             GroupReviewer("ent:fluent-reviewers"),
-            GroupReviewer("/ent:normalise-this"),
         }
 
         resolved = gh.user_resolver.resolve_reviewers(reviewers)
@@ -125,9 +124,6 @@ def test_github_user_resolver(
     )
     assert GroupReviewer("ent:fluent-reviewers") in resolved, (
         "Enterprise teams should be unchanged"
-    )
-    assert GroupReviewer("ent:normalise-this") in resolved, (
-        "Enterprise teams should be normalised"
     )
 
 
