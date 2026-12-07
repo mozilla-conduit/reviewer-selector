@@ -15,7 +15,7 @@ from .review import (
     UserResolver,
     UserReviewer,
 )
-from .rules import HeraldRules, RuleReviewGroup, Rules
+from .rules import HeraldRules, MotsRules, RuleReviewGroup, Rules
 from .strategies import RoundRobinStrategy, Strategy
 from .taskcluster import Taskcluster
 
@@ -26,6 +26,7 @@ __all__ = [
     "GitHubReviewable",
     "GroupReviewer",
     "HeraldRules",
+    "MotsRules",
     "Patch",
     "PatchSource",
     "PhabricatorPatchSource",
@@ -34,6 +35,7 @@ __all__ = [
     "Reviewable",
     "Reviewer",
     "RoundRobinStrategy",
+    "RuleReviewGroup",
     "Rules",
     "StdinPatchSource",
     "StdoutReviewable",

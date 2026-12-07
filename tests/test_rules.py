@@ -3,9 +3,13 @@ from unittest import mock
 
 import pytest
 
-from reviewer_selector import RuleReviewGroup
 from reviewer_selector.review import GroupReviewer, UserReviewer
-from reviewer_selector.rules import HeraldRules, HeraldRulesData
+from reviewer_selector.rules import (
+    HeraldRules,
+    HeraldRulesData,
+    MotsRules,
+    RuleReviewGroup,
+)
 from reviewer_selector.types import User
 
 
@@ -547,6 +551,9 @@ def test_rule_herald_populate_groups(sample_rules_data: dict):
     assert all(r in updated_ent_fluent_reviewers.members for r in [bob.name]), (
         "All group members should have been populated on the ent:fluent-reviewers object"
     )
+    assert missing_group in updated_reviewers, (
+        "A review group missing from mots rules should be left as is"
+    )
 
 
 def test_rule_herald_groups(sample_rules_data):
@@ -593,3 +600,87 @@ def test_safe_pattern(pattern: str, expected: str):
     assert HeraldRules._safe_pattern(pattern) == expected, (
         f"Unexpected pattern after sanitisation of {pattern}"
     )
+
+
+def test_rules_mots(sample_mots_yaml: str):
+    mots_rules = MotsRules.from_yaml(sample_mots_yaml)
+
+    assert mots_rules.users == {
+        "alice": User("alice"),
+        "bob": User("bob"),
+        "charlie": User("charlie"),
+        "jsmith": User("jsmith"),
+        "jdoe": User("jdoe"),
+    }, "mots users should have been extracted"
+
+    assert mots_rules.groups == {
+        "fluent-reviewers": RuleReviewGroup("fluent-reviewers", {"alice", "bob"}),
+        "test-reviewers": RuleReviewGroup("test-reviewers", {"jdoe", "charlie"}),
+    }, "Review groups should have been build from mots data"
+
+    assert all(
+        k in mots_rules.path_rules for k in ["fluent-reviewers", "test-reviewers"]
+    ), "Should have two review groups with path rules"
+    assert len(mots_rules) == 2, (
+        "The length of the rules should match the number of groups"
+    )
+
+    assert mots_rules.path_rules["fluent-reviewers"].matches_filename(
+        "path/to/something.ftl"
+    ), "fluent-reviewers path rules should match their path"
+    assert not mots_rules.path_rules["fluent-reviewers"].matches_filename(
+        "path/to/something"
+    ), "fluent-reviewers path rules should not match unrelated path"
+
+    assert mots_rules.path_rules["test-reviewers"].matches_filename(
+        "testing/something"
+    ), "testing-reviewers path rules should match their path"
+    assert not mots_rules.path_rules["test-reviewers"].matches_filename("something"), (
+        "testing-reviewers path rules should not match unrelated path"
+    )
+
+
+def test_rule_mots_populate_groups(sample_mots_yaml: str):
+    rules = MotsRules.from_yaml(sample_mots_yaml)
+
+    fluent_reviewers = GroupReviewer("fluent-reviewers")
+    alice = UserReviewer("alice")
+    bob = UserReviewer("bob")  # Test that missing reviewers are added.
+    charlie = UserReviewer("charlie")
+    missing_group = GroupReviewer("missing-group")
+    reviewers = [
+        alice,
+        charlie,
+        fluent_reviewers,
+        missing_group,
+    ]
+
+    updated_reviewers = rules.populate_groups(reviewers)
+
+    assert all(r in updated_reviewers for r in reviewers), (
+        "All existing reviewers should still be present"
+    )
+    # Get the updated frozen dataclass from the set. There should be exactly one.
+    updated_fluent_reviewers = next(
+        r for r in updated_reviewers if r.name == fluent_reviewers.name
+    )
+    assert isinstance(updated_fluent_reviewers, GroupReviewer), (
+        "Updated fluent-reviewers is not a GroupReviewer"
+    )
+    assert all(r in updated_fluent_reviewers.members for r in [alice.name, bob.name]), (
+        "All group members should have been populated on the fluent-reviewers object"
+    )
+    assert missing_group in updated_reviewers, (
+        "A review group missing from mots rules should be left as is"
+    )
+
+
+def test_rule_mots_collects_from_matching_rules(sample_mots_yaml: str):
+    rules = MotsRules.from_yaml(sample_mots_yaml)
+    patch = mock.MagicMock()
+    patch.get_changed_files = lambda: ["testing/locales/en/messages.ftl"]
+
+    reviewers = list(rules.collect_reviewers(patch, []))
+
+    assert GroupReviewer("fluent-reviewers") in reviewers  # H1
+    assert GroupReviewer("test-reviewers") in reviewers  # H3
