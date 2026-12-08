@@ -33,9 +33,9 @@ def test_url_parsing(
     assert rev.rev_monogram == rest_path
 
 
+@pytest.mark.usefixtures("mock_phabricator_api_token")
 def test_phabricator_patch_source(
     mock_phabricator_base_url: str,
-    mock_phabricator_api_token: str,
     phabdouble: PhabricatorDouble,
 ):
     patch_text = "Imaa patch!"
@@ -64,9 +64,9 @@ def test_phabricator_patch_source(
         ("needs-review", True),
     ),
 )
+@pytest.mark.usefixtures("mock_phabricator_api_token")
 def test_phabricator_reviewable_ready_for_review(
     mock_phabricator_base_url: str,
-    mock_phabricator_api_token: str,
     phabdouble: PhabricatorDouble,
     status: str,
     expected: bool,
@@ -121,10 +121,10 @@ def test_phabricator_reviewable_ready_for_review(
         ),
     ),
 )
+@pytest.mark.usefixtures("mock_phabricator_api_token")
 def test_phabricator_reviewable(
     mock_edit_transaction: mock.Mock,
     mock_phabricator_base_url: str,
-    mock_phabricator_api_token: str,
     phabdouble: PhabricatorDouble,
     initial_reviewers: list[Reviewer],
     new_reviewers: list[Reviewer],
@@ -162,9 +162,9 @@ def test_phabricator_reviewable(
 
 
 @mock.patch("reviewer_selector.phabricator.PhabricatorRevision.edit_transaction")
+@pytest.mark.usefixtures("mock_phabricator_api_token")
 def test_phabricator_reviewable_blocking(
     mock_edit_transaction: mock.Mock,
-    mock_phabricator_api_token: str,
     mock_phabricator_base_url: str,
     phabdouble: PhabricatorDouble,
 ):
@@ -187,9 +187,9 @@ def test_phabricator_reviewable_blocking(
 
 
 @mock.patch("reviewer_selector.phabricator.PhabricatorRevision.edit_transaction")
+@pytest.mark.usefixtures("mock_phabricator_api_token")
 def test_phabricator_reviewable_reports(
     mock_edit_transaction: mock.Mock,
-    mock_phabricator_api_token: str,
     mock_phabricator_base_url: str,
     phabdouble: PhabricatorDouble,
 ):
