@@ -40,15 +40,18 @@ class Strategy(metaclass=ABCMeta):
     @classmethod
     def _split_groups(
         cls, reviewers: Iterable[Reviewer]
-    ) -> tuple[set[UserReviewer], set[GroupReviewer]]:
-        individuals = set()
-        groups = set()
+    ) -> tuple[list[UserReviewer], list[GroupReviewer]]:
+        """Split individual and group reviewers into two lists.
+
+        We use lists over sets for deterministic ordering of the elements."""
+        individuals = []
+        groups = []
 
         for rev in reviewers:
             if isinstance(rev, GroupReviewer):
-                groups.add(rev)
+                groups.append(rev)
             elif isinstance(rev, UserReviewer):
-                individuals.add(rev)
+                individuals.append(rev)
             else:
                 raise TypeError(f"{rev.name} is neither GroupReviewer nor UserReviewer")
 

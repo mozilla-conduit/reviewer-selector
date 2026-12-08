@@ -12,8 +12,12 @@ def test_strategy_split_groups():
 
     users, groups = strategy._split_groups([u1, g1, u2, g2])
 
-    assert users == {u1, u2}, "Users should have been splits from groups"
-    assert groups == {g1, g2}, "Groups should have been split from users"
+    assert users == [u1, u2], (
+        "Users should have been splits from groups, preserving order"
+    )
+    assert groups == [g1, g2], (
+        "Groups should have been split from users, preserving order"
+    )
 
 
 def test_round_robin_strategy():
