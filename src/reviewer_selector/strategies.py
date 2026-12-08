@@ -63,6 +63,13 @@ class RoundRobinStrategy(Strategy):
 
     When a user is selected, the group they are standing in for is removed.
 
+    If a member of a group being processed is already assigned for review, they are
+    dubbed to also stand-in for the current group. This applies to both the
+    existing_reviewers, and the current selection round (i.e., if the member was
+    selected for a group that was just processed). In the latter case, there is a risk
+    of non-determinicity depending on the order in which the groups are processed, and
+    which individual reviewer was first chosen.
+
     When group members are missing of fail to resolve, the group is left as-is in the
     list.
     """
@@ -76,13 +83,14 @@ class RoundRobinStrategy(Strategy):
         reviewers: Collection[Reviewer],
         existing_reviewers: Iterable[Reviewer],
     ) -> set[Reviewer]:
-        existing_user_reviewers = [
+        existing_user_reviewers: set[str] = {
             ur.name for ur in existing_reviewers if not ur.is_group
-        ]
+        }
 
         individuals, groups = self._split_groups(reviewers)
 
-        new_reviewers = []
+        # We use a list rather than a set to avoid losing difference in as_groups before flattening.
+        new_reviewers: list[Reviewer] = []
 
         for grp in groups:
             if not self.applicable_to_group(grp):
@@ -99,17 +107,18 @@ class RoundRobinStrategy(Strategy):
                 new_reviewers.append(grp)
                 continue
 
-            if already_assigned := [
+            members_already_assigned = [
                 rev
                 for rev in grp.members
-                if rev in existing_user_reviewers or rev in new_reviewers
-            ]:
+                if rev in existing_user_reviewers or UserReviewer(rev) in new_reviewers
+            ]
+            if members_already_assigned:
                 logger.info(
-                    f"{self.__class__.__name__}: member(s) {already_assigned} of group {grp.name} are already assigned, not selecting more ..."
+                    f"{self.__class__.__name__}: member(s) {members_already_assigned} of group {grp.name} are already assigned, not selecting more ..."
                 )
                 revs = [
                     UserReviewer(rev, blocking=grp.blocking, as_groups={grp.name})
-                    for rev in already_assigned
+                    for rev in members_already_assigned
                 ]
                 new_reviewers.extend(revs)
                 continue
