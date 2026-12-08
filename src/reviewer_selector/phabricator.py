@@ -1,3 +1,4 @@
+import base64
 import logging
 import os
 import re
@@ -6,11 +7,19 @@ from functools import cached_property, lru_cache
 from typing import Any, Self, final, override
 
 from reviewer_selector.lib.phabricator import (
+    PhabricatorAPIException,
     PhabricatorClient,
     PhabricatorRevisionStatus,
 )
 from reviewer_selector.patch import PatchSource
 from reviewer_selector.review import GroupReviewer, Reviewable, Reviewer, UserReviewer
+from reviewer_selector.rules import (
+    HERALD_RULES_FILE,
+    MOTS_FILE,
+    HeraldRules,
+    MotsRules,
+    Rules,
+)
 from reviewer_selector.utils import get_http_session
 
 logger = logging.getLogger(__name__)
@@ -410,10 +419,44 @@ class PhabricatorRevision:
         return repo_data
 
     @cached_property
+    def mots(self) -> MotsRules:
+        logger.debug(f"Fetching MOTS data for {self.repository} ...")
+
+        if data := self._fetch_file(MOTS_FILE):
+            logger.info("Using in-tree MOTS")
+            return MotsRules.from_yaml(data)
+
+        return MotsRules({})
+
+    @cached_property
+    def herald_rules(self) -> Rules:
+        logger.debug(f"Fetching in-tree rules for {self.repository} ...")
+
+        if data := self._fetch_file(HERALD_RULES_FILE):
+            logger.info("Using in-tree rules")
+            return HeraldRules.from_json(data)
+
+        return HeraldRules({})
+
+    def _fetch_file(self, file_path: str) -> str | None:
+        try:
+            result = self.phab.call_conduit(
+                "diffusion.filecontentquery",
+                path=file_path,
+                repository=self.repository,
+            )
+            file_phid = self.phab.expect(result, "filePHID")
+            file_b64 = self.phab.call_conduit("file.download", phid=file_phid)
+        except PhabricatorAPIException as exc:
+            logger.warning(f"Error fetching in-tree data: {exc}")
+            return None
+
+        data = base64.b64decode(file_b64)
+        return data.decode()
+
+    @cached_property
     def patch_source(self) -> PatchSource:
         return PhabricatorPatchSource(self)
-
-    # TODO: implement in-tree rules fetching.
 
     @cached_property
     def reviewable(self) -> Reviewable:

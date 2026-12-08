@@ -34,6 +34,33 @@ def test_url_parsing(
 
 
 @pytest.mark.usefixtures("mock_phabricator_api_token")
+def test_phabricator_mots(
+    mock_phabricator_base_url: str,
+    sample_mots_yaml: str,
+    phabdouble: PhabricatorDouble,
+):
+    repo = phabdouble.repo()
+    _ = phabdouble.file("mots.yaml", sample_mots_yaml, repo)
+    double_revision = phabdouble.revision(repo=repo)
+    phabrev = PhabricatorRevision.from_phid(
+        mock_phabricator_base_url, double_revision["phid"]
+    )
+
+    mots_rules = phabrev.mots
+
+    assert len(mots_rules) == 2, "2 rules should have been parsed from in-tree mots"
+    assert all(
+        g in mots_rules.path_rules for g in ["fluent-reviewers", "test-reviewers"]
+    ), "Path rules for two groups should be present"
+    assert all(
+        g in mots_rules.groups for g in ["fluent-reviewers", "test-reviewers"]
+    ), "Groups should be present"
+    assert all(
+        u in mots_rules.users for u in ["alice", "bob", "charlie", "jsmith", "jdoe"]
+    ), "Users should be present"
+
+
+@pytest.mark.usefixtures("mock_phabricator_api_token")
 def test_phabricator_patch_source(
     mock_phabricator_base_url: str,
     phabdouble: PhabricatorDouble,
