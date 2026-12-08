@@ -448,7 +448,6 @@ def test_github_env(
     env_sentry_dsn: str,
     tc_sentry_dsn: str,
     needs_tc_sentry_dsn: bool,
-    caplog: pytest.LogCaptureFixture,
 ):
     """Test precedence between environment and TC secrets, including for incomplete data."""
     rules_path = _write_rules(tmp_path / "rules.json", {})
@@ -674,10 +673,9 @@ def test_rule_error_report(
         ("--phabricator-revision-phid", "PHID-DREV-0"),
     ),
 )
+@pytest.mark.usefixtures("mock_phabricator_api_token", "mock_phabricator_base_url")
 def test_phabricator_revision(
     mock_edit_transaction: mock.Mock,
-    mock_phabricator_base_url: str,
-    mock_phabricator_api_token: str,
     tmp_path: pathlib.Path,
     phabdouble: PhabricatorDouble,
     capsys: pytest.CaptureFixture,
