@@ -21,7 +21,13 @@ from reviewer_selector.review import (
     UserResolver,
     UserReviewer,
 )
-from reviewer_selector.rules import HeraldRules, Rules
+from reviewer_selector.rules import (
+    HERALD_RULES_FILE,
+    MOTS_FILE,
+    HeraldRules,
+    MotsRules,
+    Rules,
+)
 from reviewer_selector.taskcluster import tc_task_url
 from reviewer_selector.utils import get_http_session
 
@@ -523,9 +529,9 @@ class GitHubPR(GitHubApiObject):
     pr_number: int
 
     # We need default rules if they exist, so we can apply default user-mapping.
-    _default_rules: Rules
+    _default_rules: HeraldRules
 
-    def __init__(self, pr_url: str, default_rules: Rules | None = None):
+    def __init__(self, pr_url: str, default_rules: HeraldRules | None = None):
         match = self.URL_RE.match(pr_url)
         if not match:
             raise ValueError(f"Can't parse GitHub PR URL from {pr_url}")
@@ -541,27 +547,41 @@ class GitHubPR(GitHubApiObject):
         self._default_rules = default_rules or HeraldRules({})
 
     @cached_property
-    def rules(self) -> Rules:
-        r: requests.Response = self.fetch_rules()
+    def mots(self) -> MotsRules:
+        logger.debug(f"Fetching MOTS data for {self.repository} ...")
 
-        if r.status_code == 200:
-            logger.info("Using in-tree rules ...")
-            return HeraldRules(r.json())
+        if data := self._fetch_file(MOTS_FILE):
+            logger.info("Using in-tree MOTS")
+            return MotsRules.from_yaml(data)
 
-        if r.status_code == 404:
-            logger.debug("No in-tree rules found, using default ...")
+        return MotsRules({})
 
-        else:
-            logger.warning(
-                f"Error fetching in-tree rules, using default; {r.status_code=} {r.text=}"
-            )
+    @cached_property
+    def herald_rules(self) -> Rules:
+        logger.debug(f"Fetching in-tree rules for {self.repository} ...")
 
+        if data := self._fetch_file(HERALD_RULES_FILE):
+            logger.info("Using in-tree rules")
+            return HeraldRules.from_json(data)
+
+        # Default rules are needed to apply default user-mapping.
         return self._default_rules
 
-    def fetch_rules(self) -> requests.Response:
-        rules_url = self._blob_url("herald_rules.json")
-        logger.debug(f"Fetching in-tree rules from {rules_url} ...")
-        return self.fetch(rules_url)
+    def _fetch_file(self, file_path: str) -> str | None:
+        blob_url = self._blob_url(file_path)
+        logger.debug(f"Fetching {blob_url} ...")
+        r: requests.Response = self.fetch(blob_url)
+
+        if r.status_code == 200:
+            return r.text
+
+        if r.status_code == 404:
+            logger.debug("No in-tree data")
+
+        else:
+            logger.warning(f"Error fetching in-tree data: {r.status_code=} {r.text=}")
+
+        return None
 
     def _blob_url(self, path: str) -> str:
         return f"{self.repo_url}/raw/refs/heads/{self.target_branch_name}/{path}"
@@ -584,7 +604,7 @@ class GitHubPR(GitHubApiObject):
             group_prefix="",
             user_map={
                 u.nick: u.github_name if u.github_name else u.nick
-                for u in self.rules.users.values()
+                for u in self.herald_rules.users.values()
             },
         )
 

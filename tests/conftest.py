@@ -609,6 +609,7 @@ def github_api_response_pull_request_reviews() -> str:
 def mocked_github_request(
     github_api_response_pull_request: str,
     github_api_response_pull_request_requested_reviewers: str,
+    sample_mots_yaml: str,
 ) -> requests_mock.Mocker:
     mock = requests_mock.Mocker()
     mock.pull_request_get = mock.get(
@@ -623,6 +624,8 @@ def mocked_github_request(
         "https://api.github.com/repos/mozilla-conduit/reviewer-selector/pulls/18/reviews",
         text="[]",
     )
+    mock.mots_get = mock.get("https://github.com/mozilla-conduit/reviewer-selector/raw/refs/heads/test-branch/mots.yaml", text=sample_mots_yaml)
+    mock.herald_get = mock.get("https://github.com/mozilla-conduit/reviewer-selector/raw/refs/heads/test-branch/herald_rules.json", status_code=404)
     return mock
 
 

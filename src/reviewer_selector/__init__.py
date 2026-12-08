@@ -14,11 +14,20 @@ from .review import (
     UserResolver,
     UserReviewer,
 )
-from .rules import HeraldRules, MotsRules, RuleReviewGroup, Rules
+from .rules import (
+    HERALD_RULES_FILE,
+    MOTS_FILE,
+    HeraldRules,
+    MotsRules,
+    RuleReviewGroup,
+    Rules,
+)
 from .taskcluster import Taskcluster
 from .types import User
 
 __all__ = [
+    "HERALD_RULES_FILE",
+    "MOTS_FILE",
     "GitHubApp",
     "GitHubPR",
     "GitHubPatchSource",
