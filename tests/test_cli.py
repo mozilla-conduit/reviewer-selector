@@ -212,7 +212,7 @@ def test_github(
     )
 
 
-@mock.patch("reviewer_selector.GitHubPR.fetch_rules")
+@mock.patch("reviewer_selector.GitHubPR._fetch_file")
 @mock.patch(
     "reviewer_selector.github.GitHubPatchSource.patch", new_callable=PropertyMock
 )
@@ -220,7 +220,7 @@ def test_github(
 def test_github_repo_added(
     mock_collect_reviewers: mock.Mock,
     mock_patch: mock.Mock,
-    mock_fetch_rules: mock.Mock,
+    mock_fetch_file: mock.Mock,
     tmp_path: pathlib.Path,
     configurable_mocked_github_request: Callable,
     capsys: pytest.CaptureFixture,
@@ -231,7 +231,7 @@ def test_github_repo_added(
 
     rules_resp = requests.Response()
     rules_resp.status_code = 404
-    mock_fetch_rules.return_value = rules_resp
+    mock_fetch_file.return_value = rules_resp
 
     mock_patch.return_value = sample_diff
 
@@ -523,7 +523,7 @@ def test_github_env(
         )
 
 
-@patch("reviewer_selector.github.HeraldRules")
+@patch("reviewer_selector.github.HeraldRules.from_json")
 @patch("reviewer_selector.github.GitHubReviewable.add_new_reviewers")
 @patch("reviewer_selector.github.GitHubReviewable.reviewers", new_callable=PropertyMock)
 @patch("reviewer_selector.cli.tc_task_url")
@@ -534,7 +534,7 @@ def test_github_reports(
     mock_tc_task_url: Mock,
     mock_reviewers: Mock,
     mock_add_new_reviewers: Mock,
-    mock_rules: Mock,
+    mock_rules_from_json: Mock,
     monkeypatch: pytest.MonkeyPatch,
     tmp_path: pathlib.Path,
     configurable_mocked_github_request: Callable,
@@ -547,17 +547,17 @@ def test_github_reports(
 ):
     monkeypatch.setenv("GH_TOKEN", "gh_token")
 
-    def mocked_rules(rules_dict: dict[str, Any]):
+    def mocked_rules(rules_json: str):
         """Build rules with a controlled errors attribute.
 
         Skipped for the fully successful test case.
         """
-        rules = HeraldRules(rules_dict)
+        rules = HeraldRules(json.loads(rules_json))
         if type != "success":
             rules.errors = {"H1": ["some error", "another error"]}
         return rules
 
-    mock_rules.side_effect = mocked_rules
+    mock_rules_from_json.side_effect = mocked_rules
 
     if type == "error":
         mock_add_new_reviewers.side_effect = Exception(type)

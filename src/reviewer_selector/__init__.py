@@ -15,11 +15,20 @@ from .review import (
     UserResolver,
     UserReviewer,
 )
-from .rules import HeraldRules, MotsRules, RuleReviewGroup, Rules
+from .rules import (
+    HERALD_RULES_FILE,
+    MOTS_FILE,
+    HeraldRules,
+    MotsRules,
+    RuleReviewGroup,
+    Rules,
+)
 from .strategies import RoundRobinStrategy, Strategy
 from .taskcluster import Taskcluster
 
 __all__ = [
+    "HERALD_RULES_FILE",
+    "MOTS_FILE",
     "GitHubApp",
     "GitHubPR",
     "GitHubPatchSource",

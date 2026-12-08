@@ -21,6 +21,9 @@ RulesErrors = Mapping[str, list[str]]
 
 logger = logging.getLogger(__name__)
 
+MOTS_FILE = "mots.yaml"
+HERALD_RULES_FILE = "herald_rules.json"
+
 
 @dataclass(frozen=True)
 class RuleReviewGroup:
