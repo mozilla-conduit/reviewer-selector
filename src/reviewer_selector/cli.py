@@ -18,7 +18,7 @@ from reviewer_selector.review import (
     StdoutReviewable,
     UserResolver,
 )
-from reviewer_selector.rules import HeraldRules, MotsRules, Rules, RulesErrors
+from reviewer_selector.rules import HeraldRules, MotsRules, Rules
 from reviewer_selector.strategies import RoundRobinStrategy
 from reviewer_selector.taskcluster import Taskcluster, tc_task_url
 
@@ -82,7 +82,7 @@ def cli() -> None:
         reviewable,
         patch_source,
         rules,
-        mots_rules,
+        mots_rules=mots_rules,
         repos=repos,
         resolver=resolver,
         strategy=RoundRobinStrategy(),

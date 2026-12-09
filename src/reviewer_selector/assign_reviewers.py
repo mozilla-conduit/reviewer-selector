@@ -9,7 +9,7 @@ from reviewer_selector.review import (
     Reviewer,
     UserResolver,
 )
-from reviewer_selector.rules import Rules, RulesErrors
+from reviewer_selector.rules import MotsRules, Rules, RulesErrors
 from reviewer_selector.strategies import Strategy
 
 logger = logging.getLogger(__name__)
@@ -21,6 +21,7 @@ def assign_reviewers(
     rules: Rules,
     *,
     extra_info: list[str] | None = None,
+    mots_rules: MotsRules | None = None,
     repos: set[str] | None = None,
     resolver: UserResolver | None = None,
     strategy: Strategy | None = None,
@@ -33,6 +34,8 @@ def assign_reviewers(
     the Reviewable is not ready for review.
     """
     repos = repos or set()
+    mots_rules = mots_rules or MotsRules({})
+
     # Use a no-op mapping resolver if none was provided.
     resolver = resolver or MappingUserResolver("", {})
 
@@ -42,11 +45,19 @@ def assign_reviewers(
 
     patch = Patch(patch_source.patch, patch_source.get_patch_subject())
 
-    reviewers = Reviewer.flatten(
-        set(patch.get_subject_reviewers()), set(rules.collect_reviewers(patch, repos))
+    # Give both herald rules and mots the opportunity to populate groups from subject_reviewers.
+    subject_reviewers = set(patch.get_subject_reviewers())
+    herald_reviewers = rules.populate_groups(
+        Reviewer.flatten(subject_reviewers, rules.collect_reviewers(patch, repos))
+    )
+    mots_reviewers = mots_rules.populate_groups(
+        Reviewer.flatten(subject_reviewers, mots_rules.collect_reviewers(patch, repos))
     )
 
-    reviewers = rules.populate_groups(reviewers)
+    reviewers = Reviewer.flatten(
+        herald_reviewers,
+        mots_reviewers,
+    )
 
     if strategy:
         reviewers = strategy.apply(

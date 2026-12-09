@@ -47,6 +47,7 @@ class Rules(metaclass=ABCMeta):
         """Return the number of rules.
 
         This allows an empty Rule-set to be falsey."""
+
     @abstractmethod
     def collect_reviewers(self, patch: Patch, repos: Iterable[str]) -> set[Reviewer]:
         """Return set of Reviewers from matching rules."""
