@@ -212,7 +212,7 @@ def test_github(
     )
 
 
-@mock.patch("reviewer_selector.GitHubPR._fetch_blob")
+@mock.patch("reviewer_selector.GitHubPR._fetch_file")
 @mock.patch(
     "reviewer_selector.github.GitHubPatchSource.patch", new_callable=PropertyMock
 )
@@ -220,7 +220,7 @@ def test_github(
 def test_github_repo_added(
     mock_collect_reviewers: mock.Mock,
     mock_patch: mock.Mock,
-    mock_fetch_blob: mock.Mock,
+    mock_fetch_file: mock.Mock,
     tmp_path: pathlib.Path,
     configurable_mocked_github_request: Callable,
     capsys: pytest.CaptureFixture,
@@ -231,7 +231,7 @@ def test_github_repo_added(
 
     rules_resp = requests.Response()
     rules_resp.status_code = 404
-    mock_fetch_blob.return_value = rules_resp
+    mock_fetch_file.return_value = rules_resp
 
     mock_patch.return_value = sample_diff
 
