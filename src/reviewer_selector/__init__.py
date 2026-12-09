@@ -14,15 +14,27 @@ from .review import (
     UserResolver,
     UserReviewer,
 )
-from .rules import Rules
+from .rules import (
+    HERALD_RULES_FILE,
+    MOTS_FILE,
+    HeraldRules,
+    MotsRules,
+    RuleReviewGroup,
+    Rules,
+)
 from .taskcluster import Taskcluster
+from .types import User
 
 __all__ = [
+    "HERALD_RULES_FILE",
+    "MOTS_FILE",
     "GitHubApp",
     "GitHubPR",
     "GitHubPatchSource",
     "GitHubReviewable",
     "GroupReviewer",
+    "HeraldRules",
+    "MotsRules",
     "Patch",
     "PatchSource",
     "PhabricatorPatchSource",
@@ -30,10 +42,12 @@ __all__ = [
     "PhabricatorRevision",
     "Reviewable",
     "Reviewer",
+    "RuleReviewGroup",
     "Rules",
     "StdinPatchSource",
     "StdoutReviewable",
     "Taskcluster",
+    "User",
     "UserResolver",
     "UserReviewer",
     "cli",

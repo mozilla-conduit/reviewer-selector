@@ -1,4 +1,5 @@
 from collections.abc import Callable, Generator
+from textwrap import dedent
 from typing import Any
 
 import pytest
@@ -608,6 +609,7 @@ def github_api_response_pull_request_reviews() -> str:
 def mocked_github_request(
     github_api_response_pull_request: str,
     github_api_response_pull_request_requested_reviewers: str,
+    sample_mots_yaml: str,
 ) -> requests_mock.Mocker:
     mock = requests_mock.Mocker()
     mock.pull_request_get = mock.get(
@@ -622,6 +624,8 @@ def mocked_github_request(
         "https://api.github.com/repos/mozilla-conduit/reviewer-selector/pulls/18/reviews",
         text="[]",
     )
+    mock.mots_get = mock.get("https://github.com/mozilla-conduit/reviewer-selector/raw/refs/heads/test-branch/mots.yaml", text=sample_mots_yaml)
+    mock.herald_get = mock.get("https://github.com/mozilla-conduit/reviewer-selector/raw/refs/heads/test-branch/herald_rules.json", status_code=404)
     return mock
 
 
@@ -784,6 +788,97 @@ def register_mock_teams_members() -> Callable:
 
 
 @pytest.fixture
+def sample_mots_yaml() -> str:
+    return dedent("""\
+repo: mozilla-central
+created_at: '2021-10-14T12:50:40.073465'
+updated_at: '2026-09-16T07:14:16.136609+00:00'
+export:
+  path: ./docs/mots/index.md
+  format: md
+  searchfox_enabled: true
+description: |
+  A fixture of MOTS data.
+
+aliases:
+  - &TLMC
+    nick: TLMC
+people:
+  - &alice
+    bmo_id: 1
+    name: Alice
+    nick: alice
+  - &bob
+    bmo_id: 2
+    name: Bob
+    nick: bob
+  - &charlie
+    bmo_id: 3
+    name: Charlie
+    nick: charlie
+  - &jsmith
+    bmo_id: 4
+    name: John Smith
+    nick: jsmith
+  - &jdoe
+    bmo_id: 5
+    name: John Doe
+    nick: jdoe
+modules:
+  - name: fixture-toplevel
+    description: The top level directory. Owned by the TLMC.
+    includes:
+      - README.md
+    owners:
+      - *alice
+    peers: []
+    machine_name: _toplevel
+    submodules:
+      - name: submodule
+        description: Test submodule
+        machine_name:  test_submodule
+        owners:
+          - *bob
+        peers: []
+
+  - name: H1
+    description: H1 display
+    excludes: []
+    includes:
+     - "**/*.ftl"
+    machine_name: h1
+    meta:
+      review_group: fluent-reviewers
+    owners:
+     - *alice
+    peers:
+     - *bob
+  - name: H2
+    description: H2 display
+    owners: *jsmith
+    peers: []
+    excludes: []
+    includes:
+      - remote/**
+    machine_name: h2
+    # meta:
+    #   review_group:
+  - name: H3
+    description: H3 display
+    excludes: []
+    includes:
+      - testing/**
+    machine_name: h3
+    meta:
+      review_group: test-reviewers
+    owners:
+      - *jdoe
+    peers:
+      - *charlie
+    """)
+
+
+@pytest.fixture
 def sample_rules_data() -> dict[str, Any]:
     return {
         "rules": [
@@ -867,9 +962,12 @@ def sample_rules_data() -> dict[str, Any]:
             },
         ],
         "groups": {
-            "fluent-reviewers": {"members": ["alice", "bob"]},
+            "fluent-reviewers": {
+                "display_name": "Fluent reviewers",
+                "members": ["alice", "bob"],
+            },
             "test-reviewers": {"members": ["charlie"]},
-            "ent:fluent-reviewers": {"members": ["bob"]},
+            "ent:fluent-reviewers": {"id": "enterprise-team", "members": ["bob"]},
         },
         "github_users": {
             "alice": {"username": "alice-gh"},

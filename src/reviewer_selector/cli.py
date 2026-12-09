@@ -20,7 +20,7 @@ from reviewer_selector.review import (
     StdoutReviewable,
     UserResolver,
 )
-from reviewer_selector.rules import Rules, RulesErrors
+from reviewer_selector.rules import HeraldRules, MotsRules, Rules, RulesErrors
 from reviewer_selector.taskcluster import Taskcluster, tc_task_url
 
 logger = logging.getLogger(__name__)
@@ -47,28 +47,31 @@ def cli() -> None:
             send_default_pii=True,
         )
 
-    rules = Rules.from_file(args.rules_file)
+    rules = HeraldRules.from_file(args.rules_file)
 
     repos = set(args.repo)
 
     # Default parameters that always work.
     patch_source = StdinPatchSource()
     resolver = MappingUserResolver(
-        args.group_prefix, rules.get_rules().get("github_users", {})
+        args.group_prefix,
+        MappingUserResolver.build_user_map(list(rules.users.values())),
     )
     reviewable = StdoutReviewable(args.reviewer_separator)
 
     # Override the parameters based on context.
     if args.pr_url:
-        rules, patch_source, resolver, gh_reviewable = create_github_objects(
-            args, rules, repos
+        in_tree_rules, mots_rules, patch_source, resolver, gh_reviewable = (
+            create_github_objects(args, rules, repos)
         )
-
         reviewable = gh_reviewable or reviewable
     elif args.phabricator_revision_url or args.phabricator_revision_phid:
-        rules, patch_source, resolver, reviewable = create_phabricator_objects(
-            args, rules, repos
+        in_tree_rules, mots_rules, patch_source, resolver, reviewable = (
+            create_phabricator_objects(args, repos)
         )
+    else:
+        in_tree_rules = HeraldRules({})
+        mots_rules = MotsRules({})
 
     if not reviewable.ready_for_review():
         logger.warning("Reviewable is not ready for review.")
@@ -76,8 +79,12 @@ def cli() -> None:
 
     patch = Patch(patch_source.patch, patch_source.get_patch_subject())
 
+    rules = in_tree_rules or rules
+
     reviewers = Reviewer.flatten(
-        set(patch.get_subject_reviewers()), set(rules.collect_reviewers(patch, repos))
+        set(patch.get_subject_reviewers()),
+        rules.collect_reviewers(patch, repos),
+        mots_rules.collect_reviewers(patch, repos),
     )
 
     resolved: Iterable[Reviewer] = resolver.resolve_reviewers(reviewers)
@@ -100,8 +107,8 @@ def get_sentry_dsn(args) -> str | None:
 
 
 def create_phabricator_objects(
-    args: argparse.Namespace, default_rules: Rules, repos_to_update: set[str]
-) -> tuple[Rules, PatchSource, UserResolver, Reviewable]:
+    args: argparse.Namespace, repos_to_update: set[str]
+) -> tuple[HeraldRules, MotsRules, PatchSource, UserResolver, Reviewable]:
     """Create the Phabricator adapters."""
     phabricator_api_token = args.phabricator_api_token or get_env_secret(
         args, "PHABRICATOR_API_TOKEN"
@@ -134,12 +141,15 @@ def create_phabricator_objects(
 
     repos_to_update.add(repo_branch)
 
+    herald_rules = phabrev.herald_rules
+    mots_rules = phabrev.mots
+
     patch_source = phabrev.patch_source
     # No need to remap users for Phabricator.
     resolver = MappingUserResolver("", {})
     reviewable = phabrev.reviewable
 
-    return default_rules, patch_source, resolver, reviewable
+    return herald_rules, mots_rules, patch_source, resolver, reviewable
 
 
 def get_env_secret(args, variable: str) -> str | None:
@@ -249,8 +259,8 @@ def parse_args() -> argparse.Namespace:
 
 
 def create_github_objects(
-    args: argparse.Namespace, default_rules: Rules, repos_to_update: set[str]
-) -> tuple[Rules, PatchSource, UserResolver, Reviewable]:
+    args: argparse.Namespace, default_rules: HeraldRules, repos_to_update: set[str]
+) -> tuple[Rules, MotsRules, PatchSource, UserResolver, Reviewable | None]:
     """Create the GitHub adapters.
 
     Note: the repos_to_update may get updated based on information on the PR.
@@ -264,7 +274,8 @@ def create_github_objects(
     repos_to_update.add(repo_branch)
 
     # Override rules with in-tree file if present.
-    rules = ghpr.rules or default_rules
+    herald_rules = ghpr.herald_rules
+    mots = ghpr.mots
 
     patch_source = ghpr.patch_source
     resolver = ghpr.user_resolver
@@ -278,7 +289,7 @@ def create_github_objects(
             "Missing GitHub credentials (GH_TOKEN, GITHUB_TOKEN, GITHUB_APP_ID & GITHUB_APP_PRIVKEY, or TC_SECRET_ID, reviewers will be output to stdout instead"
         )
 
-    return rules, patch_source, resolver, reviewable
+    return herald_rules, mots, patch_source, resolver, reviewable
 
 
 def resolve_github_credentials(args: argparse.Namespace) -> dict[str, str]:

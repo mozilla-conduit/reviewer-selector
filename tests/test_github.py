@@ -1,4 +1,5 @@
 import itertools
+import json
 import logging
 from collections.abc import Callable
 from unittest.mock import Mock, PropertyMock, patch
@@ -16,7 +17,7 @@ from reviewer_selector.review import (
     Reviewer,
     UserReviewer,
 )
-from reviewer_selector.rules import Rules
+from reviewer_selector.rules import HeraldRules
 
 
 def test_github_url_handling():
@@ -75,15 +76,42 @@ def test_github_rules_caching(mocked_github_request: Mocker, sample_rules_data: 
         )
         gh = GitHubPR(
             "https://github.com/mozilla-conduit/reviewer-selector/pull/18",
-            Rules({"github_users": {"jsmith": {"username": "jsmith-default"}}}),
         )
 
-        _ = gh.rules
+        _ = gh.herald_rules
         request_count = mock.call_count
-        _ = gh.rules
+        _ = gh.herald_rules
 
         assert mock.call_count == request_count, (
-            "A second access to rules triggered a new requests"
+            "A second access to rules should not trigger a new request"
+        )
+
+
+def test_github_mots(mocked_github_request: Mocker):
+    with mocked_github_request as mock:
+        gh = GitHubPR(
+            "https://github.com/mozilla-conduit/reviewer-selector/pull/18",
+            HeraldRules({}),
+        )
+
+        mots_rules = gh.mots
+
+        assert len(mots_rules) == 2, "2 rules should have been parsed from in-tree mots"
+        assert all(
+            g in mots_rules.path_rules for g in ["fluent-reviewers", "test-reviewers"]
+        ), "Path rules for two groups should be present"
+        assert all(
+            g in mots_rules.groups for g in ["fluent-reviewers", "test-reviewers"]
+        ), "Groups should be present"
+        assert all(
+            u in mots_rules.users for u in ["alice", "bob", "charlie", "jsmith", "jdoe"]
+        ), "Users should be present"
+
+        request_count = mock.call_count
+        _ = gh.mots
+
+        assert mock.call_count == request_count, (
+            "A second access to mots should not trigger a new request"
         )
 
 
@@ -96,14 +124,14 @@ def test_github_user_resolver(
         if in_tree_status == 200:
             mock.get(
                 rules_url,
-                json=sample_rules_data,
+                text=json.dumps(sample_rules_data),
             )
         else:
             mock._adapter.register_uri("GET", rules_url, status_code=in_tree_status)
 
         gh = GitHubPR(
             "https://github.com/mozilla-conduit/reviewer-selector/pull/18",
-            Rules({"github_users": {"jsmith": {"username": "jsmith-default"}}}),
+            HeraldRules({"github_users": {"jsmith": {"username": "jsmith-default"}}}),
         )
         reviewers = {
             UserReviewer("jsmith"),
