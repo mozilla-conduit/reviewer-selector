@@ -21,7 +21,7 @@ from reviewer_selector.review import (
     UserResolver,
     UserReviewer,
 )
-from reviewer_selector.rules import Rules
+from reviewer_selector.rules import HeraldRules, Rules
 from reviewer_selector.taskcluster import tc_task_url
 from reviewer_selector.utils import get_http_session
 
@@ -538,7 +538,7 @@ class GitHubPR(GitHubApiObject):
 
         self.pr_url = pr_url
 
-        self._default_rules = default_rules or Rules({})
+        self._default_rules = default_rules or HeraldRules({})
 
     @cached_property
     def rules(self) -> Rules:
@@ -546,7 +546,7 @@ class GitHubPR(GitHubApiObject):
 
         if r.status_code == 200:
             logger.info("Using in-tree rules ...")
-            return Rules(r.json())
+            return HeraldRules(r.json())
 
         if r.status_code == 404:
             logger.debug("No in-tree rules found, using default ...")
@@ -582,7 +582,10 @@ class GitHubPR(GitHubApiObject):
     def user_resolver(self) -> UserResolver:
         return MappingUserResolver(
             group_prefix="",
-            user_map=self.rules.get_rules().get("github_users", {}),
+            user_map={
+                u.nick: u.github_name if u.github_name else u.nick
+                for u in self.rules.users.values()
+            },
         )
 
     @cached_property

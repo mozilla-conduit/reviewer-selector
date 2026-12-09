@@ -7,7 +7,7 @@ from dataclasses import asdict, dataclass, field
 from functools import cached_property
 from typing import Any, Self, override
 
-UserMap = Mapping[str, Mapping[str, str]]
+from reviewer_selector.types import User
 
 logger = logging.getLogger(__name__)
 
@@ -235,6 +235,9 @@ class UserResolver(metaclass=ABCMeta):
         """Invert the mapping on a given reviewer"""
 
 
+UserMap = Mapping[str, str]
+
+
 class MappingUserResolver(UserResolver):
     """A UserResolver implementation doing group-prefixing and user-mapping."""
 
@@ -262,6 +265,10 @@ class MappingUserResolver(UserResolver):
         self._group_prefix = group_prefix
         self._user_map = user_map or {}
 
+    @staticmethod
+    def build_user_map(users: list[User]) -> UserMap:
+        return {u.nick: u.github_name if u.github_name else u.nick for u in users}
+
     @override
     def resolve_reviewers(self, reviewers: Iterable[Reviewer]) -> Iterable[Reviewer]:
         """Prefix groups, and convert usernames if a map was provided.
@@ -275,7 +282,7 @@ class MappingUserResolver(UserResolver):
                 mapped_reviewer = r.mutate(name=mapped)
                 logger.debug(f"Rewrote {r.name} group to {mapped}")
             elif r.name in self._user_map:
-                mapped = self._user_map[r.name]["username"]
+                mapped = self._user_map[r.name]
                 mapped_reviewer = r.mutate(name=mapped)
                 logger.debug(f"Resolved {r.name} to {mapped}")
 
@@ -295,6 +302,4 @@ class MappingUserResolver(UserResolver):
     @cached_property
     def _inverted_user_map(self) -> dict[str, str]:
         """Invert the user map."""
-        return {
-            mapped["username"]: original for original, mapped in self._user_map.items()
-        }
+        return {mapped: original for original, mapped in self._user_map.items()}
