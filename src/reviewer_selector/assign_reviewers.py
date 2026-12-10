@@ -1,6 +1,8 @@
 import logging
 from collections.abc import Collection
 
+from requests.exceptions import HTTPError
+
 from reviewer_selector.patch import Patch, PatchSource
 from reviewer_selector.review import (
     AddReviewersStatus,
@@ -40,7 +42,20 @@ def assign_reviewers(
         logger.warning("Reviewable is not ready for review.")
         return
 
-    patch = Patch(patch_source.patch, patch_source.get_patch_subject())
+    try:
+        patch = Patch(patch_source.patch, patch_source.get_patch_subject())
+    except HTTPError:
+        error = "Could not fetch patch data"
+        logger.exception(error)
+        errors = {"patch": [error]}
+        report_status(
+            reviewable,
+            AddReviewersStatus(0, False),
+            set(),
+            errors,
+            extra_info=extra_info,
+        )
+        return set()
 
     reviewers = Reviewer.flatten(
         set(patch.get_subject_reviewers()), set(rules.collect_reviewers(patch, repos))

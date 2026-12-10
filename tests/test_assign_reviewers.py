@@ -1,5 +1,7 @@
 from unittest import mock
 
+from requests.exceptions import HTTPError
+
 from reviewer_selector import GroupReviewer, UserReviewer
 from reviewer_selector.assign_reviewers import assign_reviewers
 
@@ -93,3 +95,27 @@ def test_assign_reviewers(mock_patch: mock.Mock):
             assert rev.name == "resolved-user-from-strategy", (
                 f"Unexpected reviewer {rev}"
             )
+
+
+@mock.patch("reviewer_selector.assign_reviewers.Patch")
+def test_assign_reviewers_patch_failure(mock_patch: mock.Mock):
+
+    mock_reviewable = mock.MagicMock()
+    mock_reviewable.ready_for_review.return_value = True
+    mock_reviewable.reviewers = set()
+
+    mock_patch.side_effect = HTTPError("fake HTTPError")
+
+    mock_patch_source = mock.MagicMock()
+
+    mock_rules = mock.MagicMock()
+
+    assign_reviewers(mock_reviewable, mock_patch_source, mock_rules)
+
+    assert mock_reviewable.report_error.call_count == 1, (
+        "An error should have been reported"
+    )
+    assert (
+        "patch: Could not fetch patch data"
+        in mock_reviewable.report_error.call_args.args[0]
+    )
