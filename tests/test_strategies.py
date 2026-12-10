@@ -115,7 +115,9 @@ def test_round_robin_strategy_no_reassign_group_coverage():
     rrs = RoundRobinStrategy()
 
     selected = rrs.apply([group1, group2, group3, bob], [])
-
+        all_selected |= rrs.apply(
+            new_user_reviewers + new_group_reviewers, existing_users_reviewers
+        )
     assert len(selected) == 3, "Selected reviewers should have been flattened"
     assert alice in selected, (
         "Invididual reviewers should have been selected from group"
