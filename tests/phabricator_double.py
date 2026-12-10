@@ -1,3 +1,4 @@
+import base64
 import hashlib
 import json
 from collections import defaultdict
@@ -161,6 +162,8 @@ class PhabricatorDouble:
         self._diffs = []
         self._diff_refs = []
         self._comments = []
+        self._files = []
+        self._file_contents = []
         self._phids = []
         self._phid_counters = {}
         self._edges = []
@@ -576,6 +579,65 @@ class PhabricatorDouble:
         )
 
         return repo
+
+    def file(
+        self,
+        path: str | None = None,
+        content: str = "",
+        repo: dict | None = None,
+        *,
+        commit: str | None = None,
+    ) -> dict[str, Any]:
+        """Return a Phabricator File.
+
+        The file is also registered as the content of `path` in `repo`,
+        so it can be looked up with `diffusion.filecontentquery`.
+
+        Args:
+            path: The path of the file within `repo`.
+            repo: Optional Phabricator Repository this file is the content of.
+            content: The contents of the file.
+            commit: Optional commit identifier this content belongs to. When None,
+                the content is returned whichever commit is requested.
+        """
+        file_id = self._new_id(self._files)
+        phid = self._new_phid("FILE-")
+        bytes_content = content.encode()
+
+        file = {
+            "id": file_id,
+            "type": "FILE",
+            "phid": phid,
+            "size": len(bytes_content),
+            "content": bytes_content,
+            "dateCreated": 1516718328,
+            "dateModified": 1516718341,
+            "policy": {"view": "public", "edit": "no-one"},
+        }
+
+        self._files.append(file)
+        self._phids.append(
+            {
+                "phid": phid,
+                "typeName": "File",
+                "type": "FILE",
+                "name": f"F{file_id}",
+                "fullName": f"F{file_id} {path}",
+                "status": "open",
+            }
+        )
+
+        if repo is not None:
+            self._file_contents.append(
+                {
+                    "repositoryPHID": repo["phid"],
+                    "path": path,
+                    "commit": commit,
+                    "filePHID": phid,
+                }
+            )
+
+        return file
 
     def reviewer(
         self,
@@ -1469,6 +1531,86 @@ class PhabricatorDouble:
                 "order": order,
             },
         }
+
+    @conduit_method("diffusion.filecontentquery")
+    def diffusion_filecontentquery(
+        self,
+        *,
+        path=None,
+        commit=None,
+        repository=None,
+        callsign=None,
+        branch=None,
+        timeout=None,
+        byteLimit=None,
+    ):
+        # `branch` and `timeout` are accepted but ignored.
+        if not path:
+            error_info = 'Parameter "path" is required.'
+            raise PhabricatorAPIException(
+                error_info, error_code="ERR-CONDUIT-CORE", error_info=error_info
+            )
+
+        identifier = repository if repository is not None else callsign
+        repo = PhabricatorClient.single(
+            [
+                r
+                for r in self._repos
+                if identifier in [r["callsign"], r["name"], r["phid"], r["shortName"]]
+            ],
+            none_when_empty=True,
+        )
+        if not repo:
+            error_info = "There is no matching repository."
+            raise PhabricatorAPIException(
+                error_info,
+                error_code="ERR-UNKNOWN-REPOSITORY",
+                error_info=error_info,
+            )
+
+        # `diffusion.filecontentquery` is a misnomer: it returns file _metadata_.
+        # File content proper is obtained via `file.download`.
+        file_metadata = PhabricatorClient.single(
+            [
+                c
+                for c in self._file_contents
+                if c["repositoryPHID"] == repo["phid"]
+                and c["path"] == path
+                and (c["commit"] is None or commit is None or c["commit"] == commit)
+            ],
+            none_when_empty=True,
+        )
+        if not file_metadata:
+            error_info = f"Invalid path {path} at commit {commit}."
+            raise PhabricatorAPIException(
+                error_info, error_code="ERR-CONDUIT-CORE", error_info=error_info
+            )
+
+        file = PhabricatorClient.single(
+            [f for f in self._files if f["phid"] == file_metadata["filePHID"]],
+            none_when_empty=True,
+        )
+        if not file:
+            error_info = f"Missing file data for '{path}' at commit '{commit}'."
+            raise PhabricatorAPIException(
+                error_info, error_code="ERR-CONDUIT-CORE", error_info=error_info
+            )
+
+        if byteLimit is not None and file["size"] > int(byteLimit):
+            return {"tooSlow": False, "tooHuge": True, "filePHID": None}
+
+        return {"tooSlow": False, "tooHuge": False, "filePHID": file["phid"]}
+
+    @conduit_method("file.download")
+    def file_download(self, *, phid=None):
+        for f in self._files:
+            if f["phid"] == phid:
+                return base64.b64encode(f["content"]).decode()
+
+        error_info = "No such file exists."
+        raise PhabricatorAPIException(
+            error_info, error_code="ERR-BAD-PHID", error_info=error_info
+        )
 
     @conduit_method("differential.getrawdiff")
     def differential_getrawdiff(self, *, diffID=None):
