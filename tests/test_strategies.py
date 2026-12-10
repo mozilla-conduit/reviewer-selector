@@ -98,8 +98,6 @@ def test_round_robin_strategy_no_reassign_coverage(
     """If a reviewer from a group has already been requested, don't re-request review from another."""
     # All test cases should be expected to choose alice.
     alice = UserReviewer("alice")
-    bob = UserReviewer("bob")
-    charlie = UserReviewer("charlie")
 
     members = {alice, bob, charlie}
 
