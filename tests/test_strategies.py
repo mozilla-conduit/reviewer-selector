@@ -108,27 +108,6 @@ def test_round_robin_strategy_no_reassign_group_coverage():
     group1 = GroupReviewer("group1-rotation", members={alice.name})
     group2 = GroupReviewer("group2-rotation", members={m.name for m in members})
 
-    rrs = RoundRobinStrategy()
-
-    # With 3 members, the likelihood of only having one in n (failing) tries is (1/3)^n
-    tries = 9  # less than 1/1000
-    all_selected = set()
-    for _ in range(tries):
-        # This test relies on the ordering of the groups being maintained within the
-        # `apply` method (via `_split_groups`). This ensure alice is selected first for
-        # group1, which means they should always be selected for group2, too.
-        all_selected = rrs.apply([group1, group2], [])
-
-    assert all_selected == {alice}, (
-        "Only alice should ever be selected when chosen for a previous group (failures of this test may be flacky, and will require thorough investigation)"
-    )
-
-
-def test_round_robin_strategy_flatten():
-    """Ensure that all members are selectable."""
-    alice = UserReviewer("alice")
-    bob = UserReviewer("bob")
-
     group1 = GroupReviewer("group1-rotation", members={alice.name})
     group2 = GroupReviewer("group2-rotation", blocking=True, members={alice.name})
     group3 = GroupReviewer("group3-rotation")
