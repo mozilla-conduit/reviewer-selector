@@ -63,7 +63,7 @@ def test_round_robin_strategy_coverage():
 
     rrs = RoundRobinStrategy()
 
-    # With 3 members, the likelihood of missing one in n tries is (2/3)^n
+    # With 3 members, the likelihood of missing one in n tries is (2/3)^n.
     tries = 23  # less than 1/1000
     all_selected = set()
     for _ in range(tries):
