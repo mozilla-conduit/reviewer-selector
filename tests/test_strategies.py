@@ -109,7 +109,7 @@ def test_round_robin_strategy_no_reassign_coverage(
 
     # With 3 members, the likelihood of only having one in n (failing) tries is (1/3)^n.
     tries = 9  # less than 1/1000
-    all_selected |= set()
+    all_selected = set()
     for _ in range(tries):
         # This test relies on the ordering of the groups being maintained within the
         # `apply` method (via `_split_groups`). This ensure alice is selected first for
