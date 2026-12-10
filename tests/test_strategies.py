@@ -120,7 +120,7 @@ def test_round_robin_strategy_no_reassign_group_coverage():
         )
     assert len(selected) == 3, "Selected reviewers should have been flattened"
     assert alice in selected, (
-        "Invididual reviewers should have been selected from group"
+        "Only alice should ever be selected when already present (failures of this test may be flacky, and will require thorough investigation)"
     )
     assert bob in selected, "Explicit individual reviewer should remain"
     assert group3 in selected, "Group with no explicit members should remain in list"
