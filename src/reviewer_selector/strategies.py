@@ -70,7 +70,7 @@ class RoundRobinStrategy(Strategy):
     of non-determinism depending on the order in which the groups are processed, and
     which individual reviewer was first chosen.
 
-    When group members are missing of fail to resolve, the group is left as-is in the
+    When group members are missing or fail to resolve, the group is left as-is in the
     list.
     """
 
