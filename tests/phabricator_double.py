@@ -1556,7 +1556,7 @@ class PhabricatorDouble:
             [
                 r
                 for r in self._repos
-                if identifier in [r["callsign"], r["name"], r["shortName"]]
+                if identifier in [r["callsign"], r["name"], r["phid"], r["shortName"]]
             ],
             none_when_empty=True,
         )
