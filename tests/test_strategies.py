@@ -108,42 +108,42 @@ def test_round_robin_strategy_no_reassign_coverage(
     rrs = RoundRobinStrategy()
 
     all_selected = set()
+    # With 3 members, the likelihood of only having one in n (failing) tries is (1/3)^n
+    tries = 9  # less than 1/1000
+    all_selected |= set()
     for _ in range(tries):
-        all_selected |= rrs.apply([group], [alice])
+        # This test relies on the ordering of the groups being maintained within the
+        # `apply` method (via `_split_groups`). This ensure alice is selected first for
+        # group1, which means they should always be selected for group2, too.
+        all_selected |= rrs.apply(
+            new_user_reviewers + new_group_reviewers, existing_users_reviewers
+        )
 
     assert all_selected == {alice}, (
         "Only alice should ever be selected when already present (failures of this test may be flacky, and will require thorough investigation)"
     )
 
-
-def test_round_robin_strategy_no_reassign_group_coverage():
-    """If a reviewer from a group is already selected, don't select another."""
-    alice = UserReviewer("alice")
-    bob = UserReviewer("bob")
-    charlie = UserReviewer("charlie")
-
-    members = {alice, bob, charlie}
     assert next(iter(all_selected)).as_groups == {
         g.name for g in new_group_reviewers
     }, "Alice should be recorded as standing in for all groups"
 
 
-    group1 = GroupReviewer("group1-rotation", members={alice.name})
-    group2 = GroupReviewer("group2-rotation", members={m.name for m in members})
+def test_round_robin_strategy_flatten():
+    """Ensure that all members are selectable."""
+    alice = UserReviewer("alice")
+    bob = UserReviewer("bob")
 
     group1 = GroupReviewer("group1-rotation", members={alice.name})
     group2 = GroupReviewer("group2-rotation", blocking=True, members={alice.name})
-    all_selected |= set()
+    group3 = GroupReviewer("group3-rotation")
 
     rrs = RoundRobinStrategy()
 
     selected = rrs.apply([group1, group2, group3, bob], [])
-        all_selected |= rrs.apply(
-            new_user_reviewers + new_group_reviewers, existing_users_reviewers
-        )
+
     assert len(selected) == 3, "Selected reviewers should have been flattened"
     assert alice in selected, (
-        "Only alice should ever be selected when already present (failures of this test may be flacky, and will require thorough investigation)"
+        "Invididual reviewers should have been selected from group"
     )
     assert bob in selected, "Explicit individual reviewer should remain"
     assert group3 in selected, "Group with no explicit members should remain in list"
