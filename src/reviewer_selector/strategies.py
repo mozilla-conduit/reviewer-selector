@@ -83,6 +83,8 @@ class RoundRobinStrategy(Strategy):
         reviewers: Collection[Reviewer],
         existing_reviewers: Iterable[Reviewer],
     ) -> set[Reviewer]:
+        individuals, groups = self._split_groups(reviewers)
+
         existing_user_reviewers: set[str] = {
             ur.name for ur in existing_reviewers if not ur.is_group
         }
