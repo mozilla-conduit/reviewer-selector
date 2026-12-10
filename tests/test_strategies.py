@@ -123,6 +123,10 @@ def test_round_robin_strategy_no_reassign_group_coverage():
     charlie = UserReviewer("charlie")
 
     members = {alice, bob, charlie}
+    assert next(iter(all_selected)).as_groups == {
+        g.name for g in new_group_reviewers
+    }, "Alice should be recorded as standing in for all groups"
+
 
     group1 = GroupReviewer("group1-rotation", members={alice.name})
     group2 = GroupReviewer("group2-rotation", members={m.name for m in members})
