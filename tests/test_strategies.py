@@ -110,7 +110,7 @@ def test_round_robin_strategy_no_reassign_group_coverage():
 
     group1 = GroupReviewer("group1-rotation", members={alice.name})
     group2 = GroupReviewer("group2-rotation", blocking=True, members={alice.name})
-    group3 = GroupReviewer("group3-rotation")
+    all_selected |= set()
 
     rrs = RoundRobinStrategy()
 
