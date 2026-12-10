@@ -67,7 +67,7 @@ class RoundRobinStrategy(Strategy):
     dubbed to also stand-in for the current group. This applies to both the
     existing_reviewers, and the current selection round (i.e., if the member was
     selected for a group that was just processed). In the latter case, there is a risk
-    of non-determinicity depending on the order in which the groups are processed, and
+    of non-determinism depending on the order in which the groups are processed, and
     which individual reviewer was first chosen.
 
     When group members are missing of fail to resolve, the group is left as-is in the
