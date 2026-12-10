@@ -87,9 +87,7 @@ class RoundRobinStrategy(Strategy):
 
         existing_user_reviewers: set[str] = {
             ur.name for ur in existing_reviewers if not ur.is_group
-        }
-
-        individuals, groups = self._split_groups(reviewers)
+        } | {ur.name for ur in individuals}
 
         # We use a list rather than a set to avoid losing difference in as_groups before flattening.
         new_reviewers: list[Reviewer] = []
