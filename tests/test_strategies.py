@@ -74,7 +74,27 @@ def test_round_robin_strategy_coverage():
     )
 
 
-def test_round_robin_strategy_no_reassign_coverage():
+@pytest.mark.parametrize(
+    "existing_users, new_users, new_groups",
+    (
+        # Pre-existing user reviewer.
+        (["alice"], [], {"group1-rotation": {"alice", "bob", "charlie"}}),
+        # Just-selected stand-in for another group.
+        (
+            [],
+            [],
+            {
+                "group21-rotation": {"alice"},
+                "group22-rotation": {"alice", "bob", "charlie"},
+            },
+        ),
+        # Just-selected user reviewer.
+        (["alice"], [], {"group3-rotation": {"alice", "bob", "charlie"}}),
+    ),
+)
+def test_round_robin_strategy_no_reassign_coverage(
+    existing_users: list[str], new_users: list[str], new_groups: dict[str, set[str]]
+):
     """If a reviewer from a group has already been requested, don't re-request review from another."""
     alice = UserReviewer("alice")
     bob = UserReviewer("bob")
