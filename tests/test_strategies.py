@@ -99,9 +99,11 @@ def test_round_robin_strategy_no_reassign_coverage(
     # All test cases should be expected to choose alice.
     alice = UserReviewer("alice")
 
-    members = {alice, bob, charlie}
-
-    group = GroupReviewer("group-rotation", members={m.name for m in members})
+    existing_users_reviewers = [UserReviewer(u) for u in existing_users]
+    new_user_reviewers = [UserReviewer(u) for u in new_users]
+    new_group_reviewers = [
+        GroupReviewer(group, members=members) for group, members in new_groups.items()
+    ]
 
     rrs = RoundRobinStrategy()
 
