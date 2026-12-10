@@ -107,8 +107,7 @@ def test_round_robin_strategy_no_reassign_coverage(
 
     rrs = RoundRobinStrategy()
 
-    all_selected = set()
-    # With 3 members, the likelihood of only having one in n (failing) tries is (1/3)^n
+    # With 3 members, the likelihood of only having one in n (failing) tries is (1/3)^n.
     tries = 9  # less than 1/1000
     all_selected |= set()
     for _ in range(tries):
