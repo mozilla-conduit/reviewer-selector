@@ -1,3 +1,4 @@
+from .assign_reviewers import assign_reviewers, report_status
 from .cli import cli
 from .github import GitHubApp, GitHubPatchSource, GitHubPR, GitHubReviewable
 from .patch import Patch, PatchSource, StdinPatchSource
@@ -15,6 +16,7 @@ from .review import (
     UserReviewer,
 )
 from .rules import Rules
+from .strategies import RoundRobinStrategy, Strategy
 from .taskcluster import Taskcluster
 
 __all__ = [
@@ -30,11 +32,15 @@ __all__ = [
     "PhabricatorRevision",
     "Reviewable",
     "Reviewer",
+    "RoundRobinStrategy",
     "Rules",
     "StdinPatchSource",
     "StdoutReviewable",
+    "Strategy",
     "Taskcluster",
     "UserResolver",
     "UserReviewer",
+    "assign_reviewers",
     "cli",
+    "report_status",
 ]

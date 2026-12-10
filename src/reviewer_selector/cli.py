@@ -2,25 +2,24 @@ import argparse
 import logging
 import os
 import sys
-from collections.abc import Collection, Iterable
 from functools import lru_cache
 from typing import Any
 
 import sentry_sdk
 
+from reviewer_selector.assign_reviewers import assign_reviewers
 from reviewer_selector.consts import version
 from reviewer_selector.github import GitHubPR
-from reviewer_selector.patch import Patch, PatchSource, StdinPatchSource
+from reviewer_selector.patch import PatchSource, StdinPatchSource
 from reviewer_selector.phabricator import PhabricatorRevision
 from reviewer_selector.review import (
-    AddReviewersStatus,
     MappingUserResolver,
     Reviewable,
-    Reviewer,
     StdoutReviewable,
     UserResolver,
 )
-from reviewer_selector.rules import Rules, RulesErrors
+from reviewer_selector.rules import Rules
+from reviewer_selector.strategies import RoundRobinStrategy
 from reviewer_selector.taskcluster import Taskcluster, tc_task_url
 
 logger = logging.getLogger(__name__)
@@ -70,88 +69,19 @@ def cli() -> None:
             args, rules, repos
         )
 
-    if not reviewable.ready_for_review():
-        logger.warning("Reviewable is not ready for review.")
-        return
+    tc_info = []
+    if tc_link := make_tc_task_link():
+        tc_info = ["", tc_link]
 
-    patch = Patch(patch_source.patch, patch_source.get_patch_subject())
-
-    reviewers = Reviewer.flatten(
-        set(patch.get_subject_reviewers()), set(rules.collect_reviewers(patch, repos))
+    assign_reviewers(
+        reviewable,
+        patch_source,
+        rules,
+        repos=repos,
+        resolver=resolver,
+        strategy=RoundRobinStrategy(),
+        extra_info=tc_info,
     )
-
-    resolved: Iterable[Reviewer] = resolver.resolve_reviewers(reviewers)
-
-    try:
-        status = reviewable.add_new_reviewers(resolved)
-    except Exception:
-        logger.exception("Error adding new reviewers")
-        status = AddReviewersStatus(0, False)
-
-    report_status(reviewable, status, resolved, rules.errors)
-
-
-def get_sentry_dsn(args) -> str | None:
-    dsn = get_env_secret(args, "SENTRY_DSN")
-    if dsn:
-        return dsn
-
-    logger.warning("Exceptions will not be reported")
-
-
-def create_phabricator_objects(
-    args: argparse.Namespace, default_rules: Rules, repos_to_update: set[str]
-) -> tuple[Rules, PatchSource, UserResolver, Reviewable]:
-    """Create the Phabricator adapters."""
-    phabricator_api_token = args.phabricator_api_token or get_env_secret(
-        args, "PHABRICATOR_API_TOKEN"
-    )
-
-    if args.phabricator_revision_phid:
-        phab_base_url = args.phabricator_base_url or get_env_secret(
-            args, "PHABRICATOR_BASE_URL"
-        )
-        if not phab_base_url:
-            logger.error("Missing Phabricator base URL for PHID resolution")
-            sys.exit(1)
-        logger.debug(
-            f"Resolving Revision PHID {args.phabricator_revision_phid} at {phab_base_url} ..."
-        )
-        phabrev = PhabricatorRevision.from_phid(
-            phab_base_url, args.phabricator_revision_phid, phabricator_api_token
-        )
-
-    else:
-        phabrev = PhabricatorRevision(
-            args.phabricator_revision_url, api_token=phabricator_api_token
-        )
-
-    repo_branch = phabrev.repository
-
-    logger.info(
-        f"Phabricator Revision details provided ({phabrev.revision_url}); using Phabricator adapters for {repo_branch} ..."
-    )
-
-    repos_to_update.add(repo_branch)
-
-    patch_source = phabrev.patch_source
-    # No need to remap users for Phabricator.
-    resolver = MappingUserResolver("", {})
-    reviewable = phabrev.reviewable
-
-    return default_rules, patch_source, resolver, reviewable
-
-
-def get_env_secret(args, variable: str) -> str | None:
-    """Fetch the named value from the environment, or the TC secrets, in that order."""
-    if value := os.environ.get(variable):
-        logger.debug(f"Using {variable} from environment")
-        return value
-    if tc_secret := get_tc_secret(get_tc_secret_id(args)):
-        logger.debug(f"Using {variable} from TC secrets")
-        return tc_secret.get(variable)
-
-    logger.warning(f"No {variable} found.")
 
 
 def parse_args() -> argparse.Namespace:
@@ -248,6 +178,69 @@ def parse_args() -> argparse.Namespace:
     return parser.parse_args()
 
 
+def get_sentry_dsn(args) -> str | None:
+    dsn = get_env_secret(args, "SENTRY_DSN")
+    if dsn:
+        return dsn
+
+    logger.warning("Exceptions will not be reported")
+
+
+def create_phabricator_objects(
+    args: argparse.Namespace, default_rules: Rules, repos_to_update: set[str]
+) -> tuple[Rules, PatchSource, UserResolver, Reviewable]:
+    """Create the Phabricator adapters."""
+    phabricator_api_token = args.phabricator_api_token or get_env_secret(
+        args, "PHABRICATOR_API_TOKEN"
+    )
+
+    if args.phabricator_revision_phid:
+        phab_base_url = args.phabricator_base_url or get_env_secret(
+            args, "PHABRICATOR_BASE_URL"
+        )
+        if not phab_base_url:
+            logger.error("Missing Phabricator base URL for PHID resolution")
+            sys.exit(1)
+        logger.debug(
+            f"Resolving Revision PHID {args.phabricator_revision_phid} at {phab_base_url} ..."
+        )
+        phabrev = PhabricatorRevision.from_phid(
+            phab_base_url, args.phabricator_revision_phid, phabricator_api_token
+        )
+
+    else:
+        phabrev = PhabricatorRevision(
+            args.phabricator_revision_url, api_token=phabricator_api_token
+        )
+
+    repo_branch = phabrev.repository
+
+    logger.info(
+        f"Phabricator Revision details provided ({phabrev.revision_url}); using Phabricator adapters for {repo_branch} ..."
+    )
+
+    repos_to_update.add(repo_branch)
+
+    patch_source = phabrev.patch_source
+    # No need to remap users for Phabricator.
+    resolver = MappingUserResolver("", {})
+    reviewable = phabrev.reviewable
+
+    return default_rules, patch_source, resolver, reviewable
+
+
+def get_env_secret(args, variable: str) -> str | None:
+    """Fetch the named value from the environment, or the TC secrets, in that order."""
+    if value := os.environ.get(variable):
+        logger.debug(f"Using {variable} from environment")
+        return value
+    if tc_secret := get_tc_secret(get_tc_secret_id(args)):
+        logger.debug(f"Using {variable} from TC secrets")
+        return tc_secret.get(variable)
+
+    logger.warning(f"No {variable} found.")
+
+
 def create_github_objects(
     args: argparse.Namespace, default_rules: Rules, repos_to_update: set[str]
 ) -> tuple[Rules, PatchSource, UserResolver, Reviewable]:
@@ -323,61 +316,6 @@ def get_tc_secret(tc_secret_id: str | None) -> dict[str, Any] | None:
     logger.debug(f"Fetching credentials from TC_SECRET_ID {tc_secret_id} ...")
     tc = Taskcluster()
     return tc.fetch_secret(tc_secret_id)
-
-
-def report_status(
-    reviewable: Reviewable,
-    status: AddReviewersStatus,
-    requested_reviewers: Collection[Reviewer],
-    rules_errors: RulesErrors,
-):
-    tc_info = []
-    if tc_link := make_tc_task_link():
-        tc_info = ["", tc_link]
-
-    # report_warning may alter the whole state of the Reviewable (e.g., GitHub checks),
-    # so it should only be used once.
-    warnings = []
-    if rules_errors:
-        rule_errors = "\n".join(
-            f" * {rule_id}: {'; '.join(errors)}"
-            for rule_id, errors in rules_errors.items()
-        )
-        warnings.append(f"Some rules reported exceptions:\n\n{rule_errors}")
-
-    if not reviewable.reviewers:
-        errors = ["No reviewer currently assigned."]
-        if warnings:
-            errors.extend(
-                ["", "In addition, the following warnings were reported.", ""]
-            )
-            errors.extend(warnings)
-
-        errors.extend(tc_info)
-        reviewable.report_error("\n".join(errors))
-    elif not status.all_new_reviewer_added or warnings:
-        # Put the most important warning first.
-        if not status.all_new_reviewer_added:
-            missing_reviewers = ", ".join(
-                f"`{r.name}`"
-                for r in set(requested_reviewers) - set(reviewable.reviewers)
-            )
-            for line in reversed(
-                [
-                    "Not all reviewers were added.",
-                    "",
-                    f"Missing/unresolved: {missing_reviewers}.",
-                    "",
-                ]
-            ):
-                warnings.insert(0, line)
-
-        warnings.extend(tc_info)
-        reviewable.report_warning("\n".join(warnings))
-    else:
-        success = ["Reviewers successfully assigned."]
-        success.extend(tc_info)
-        reviewable.report_success("\n".join(success))
 
 
 def make_tc_task_link() -> str:
