@@ -316,7 +316,7 @@ def test_rule_no_affected_files_condition():
         "conditions": [{"type": "repository", "value": ["firefox-autoland"]}],
     }
     rules = Rules({"rules": [rule]})
-    assert rules.rule_matches_files(rule, ["anything.txt"]) is False
+    assert rules.rule_matches_files(rule, ["anything.txt"]) is True
 
 
 # --- Rules.get_rule_reviewers tests ---

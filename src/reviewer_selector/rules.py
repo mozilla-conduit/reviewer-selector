@@ -113,8 +113,13 @@ class Rules(Sized):
     def rule_matches_files(self, rule: Rule, changed_files: Iterable[str]) -> bool:
         """Check if any changed file matches rule's regex."""
         changed_files = list(changed_files)
+
+        # This should match if there are no differential-affected-files condition.
+        matches = True
+
         for cond in rule.get("conditions", []):
             if cond.get("type") == "differential-affected-files":
+                matches = False
                 pattern = cond.get("value", "")
                 try:
                     comp_re = regex.compile(pattern)
@@ -134,7 +139,8 @@ class Rules(Sized):
                         f"Problematic pattern in {rule.get('id')} caused a timeout: {self._safe_pattern(pattern)}"
                     )
                     continue
-        return False
+
+        return matches
 
     @classmethod
     def _safe_pattern(cls, pattern: str) -> str:
