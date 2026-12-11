@@ -32,6 +32,18 @@ class Reviewer:
         # Normalise reviewer names to lower case.
         object.__setattr__(self, "name", self.name.lower())
 
+    def __str__(self) -> str:
+        s = ""
+        if self.is_group:
+            s += "#"
+
+        s += self.name
+
+        if self.blocking:
+            s += "!"
+
+        return s
+
     @staticmethod
     def flatten(*reviewers: Iterable[Reviewer]) -> set[Reviewer]:
         """Flatten a set of reviewers by merging properties of duplicates.
