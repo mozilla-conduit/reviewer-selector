@@ -28,6 +28,10 @@ class Reviewer:
     def __init__(self, *args, **kwargs):
         raise TypeError("Use a subclass of this metaclass")
 
+    def __post_init__(self):
+        # Normalise reviewer names to lower case.
+        object.__setattr__(self, "name", self.name.lower())
+
     @staticmethod
     def flatten(*reviewers: Iterable[Reviewer]) -> set[Reviewer]:
         """Flatten a set of reviewers by merging properties of duplicates.
@@ -291,7 +295,7 @@ class MappingUserResolver(UserResolver):
     @override
     def invert_one(self, reviewer: Reviewer) -> Reviewer:
         """Invert the mapping, and remove group prefix."""
-        name = reviewer.name.removeprefix(self._group_prefix)
+        name = reviewer.name.removeprefix(self._group_prefix.lower())
 
         if name in self._inverted_user_map:
             name = self._inverted_user_map[name]
