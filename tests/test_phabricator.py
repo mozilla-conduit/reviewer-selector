@@ -1,8 +1,13 @@
 from unittest import mock
+from unittest.mock import PropertyMock
 
 import pytest
 
-from reviewer_selector.lib.phabricator import PhabricatorRevisionStatus
+from reviewer_selector import Reviewable
+from reviewer_selector.lib.phabricator import (
+    PhabricatorAPIException,
+    PhabricatorRevisionStatus,
+)
 from reviewer_selector.phabricator import PhabricatorRevision
 from reviewer_selector.review import GroupReviewer, Reviewer, UserReviewer
 from tests.phabricator_double import PhabricatorDouble
@@ -184,6 +189,40 @@ def test_phabricator_reviewable_blocking(
     blocking_phids = [f"blocking({user['phid']})", f"blocking({project['phid']})"]
 
     mock_edit_transaction.assert_called_once_with("reviewers.add", blocking_phids)
+
+
+@mock.patch("reviewer_selector.phabricator.PhabricatorRevision.edit_transaction")
+@pytest.mark.usefixtures("mock_phabricator_api_token")
+@pytest.mark.parametrize(
+    "message, expected_exception",
+    (
+        ("[Access Denied]", Reviewable.PermissionError),
+        ("Some other Phabricator error", PhabricatorAPIException),
+    ),
+)
+def test_phabricator_reviewable_add_reviewers_permission_error(
+    mock_edit_transaction: mock.Mock,
+    mock_phabricator_base_url: str,
+    phabdouble: PhabricatorDouble,
+    message: str,
+    expected_exception: type[Exception],
+):
+    reviewer = UserReviewer("alice")
+    phabdouble.user(username=reviewer.name)
+
+    double_revision = phabdouble.revision()
+
+    phab_rev = PhabricatorRevision.from_phid(
+        mock_phabricator_base_url, double_revision["phid"]
+    )
+
+    mock_reviewers = PropertyMock()
+    mock_reviewers.return_value = set()
+    mock.patch.object(phab_rev.reviewable, "reviewers", new_callable=mock_reviewers)
+    mock_edit_transaction.side_effect = PhabricatorAPIException(message)
+
+    with pytest.raises(expected_exception):
+        phab_rev.reviewable.add_reviewers([reviewer])
 
 
 @mock.patch("reviewer_selector.phabricator.PhabricatorRevision.edit_transaction")

@@ -6,6 +6,7 @@ from functools import cached_property, lru_cache
 from typing import Any, Self, final, override
 
 from reviewer_selector.lib.phabricator import (
+    PhabricatorAPIException,
     PhabricatorClient,
     PhabricatorRevisionStatus,
 )
@@ -161,10 +162,19 @@ class PhabricatorReviewable(Reviewable):
             for r in reviewers
             if r.metadata.get("phid") and r.blocking
         ]
+
         if not new_phids:
             return 0
 
-        self._rev.edit_transaction("reviewers.add", new_phids)
+        try:
+            self._rev.edit_transaction("reviewers.add", new_phids)
+        except PhabricatorAPIException as exc:
+            if "Access Denied" in exc.args[0]:
+                raise Reviewable.PermissionError(
+                    "Missing permissions to add reviewers"
+                ) from exc
+            raise
+
         self.invalidate_reviewers_cache()
 
         # XXX: We haven't checked if those have been correctly added.
