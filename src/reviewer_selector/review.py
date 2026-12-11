@@ -15,13 +15,15 @@ logger = logging.getLogger(__name__)
 @dataclass(frozen=True)
 class Reviewer:
     name: str
-    is_group: bool = field(default=False)
     blocking: bool = field(default=False, hash=False, compare=False)
+    is_group: bool = field(default=False, kw_only=True)
 
     # Metadata is a free-form dict for implementation to store additional information as
     # needed. It is not used for comparison operations.
     # It is recommended to always use `get` over indexing to handle missing cases.
-    metadata: dict[str, Any] = field(default_factory=dict, hash=False, compare=False)
+    metadata: dict[str, Any] = field(
+        default_factory=dict, hash=False, compare=False, kw_only=True
+    )
 
     def __init__(self, *args, **kwargs):
         raise TypeError("Use a subclass of this metaclass")
@@ -91,7 +93,9 @@ class Reviewer:
 class UserReviewer(Reviewer):
     is_group: bool = field(default=False)
 
-    as_groups: set[str] = field(default_factory=set, hash=False, compare=False)
+    as_groups: set[str] = field(
+        default_factory=set, hash=False, compare=False, kw_only=True
+    )
 
     @override
     def _merge_properties(self, other: UserReviewer) -> dict[str, Any]:
@@ -102,7 +106,9 @@ class UserReviewer(Reviewer):
 class GroupReviewer(Reviewer):
     is_group: bool = field(default=True)
 
-    members: set[str] = field(default_factory=set, hash=False, compare=False)
+    members: set[str] = field(
+        default_factory=set, hash=False, compare=False, kw_only=True
+    )
 
     @override
     def _merge_properties(self, other: GroupReviewer) -> dict[str, Any]:
