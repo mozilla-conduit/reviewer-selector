@@ -118,6 +118,9 @@ class AddReviewersStatus:
 class Reviewable(metaclass=ABCMeta):
     """An interface for something able to receive a list of reviewers."""
 
+    class PermissionError(PermissionError):
+        pass
+
     @property
     @abstractmethod
     def reviewers(self) -> Iterable[Reviewer]:
