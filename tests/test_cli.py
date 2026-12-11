@@ -720,6 +720,40 @@ def test_phabricator_revision(
     )
 
 
+@mock.patch("reviewer_selector.cli.PHAB_SECURE_WAIT_DELAY")
+@mock.patch("reviewer_selector.phabricator.PhabricatorRevision.from_phid")
+@pytest.mark.usefixtures(
+    "mock_phabricator_api_token",
+    "mock_phabricator_base_url",
+)
+def test_phabricator_from_phid_retry_sleep(
+    mock_phabrev_from_phid: mock.Mock,
+    mock_phad_wait_delay: mock.Mock,
+    tmp_path: pathlib.Path,
+    capsys: pytest.CaptureFixture,
+    sample_rules_data: dict[str, Any],
+):
+    rules_path = _write_rules(tmp_path / "rules.json", sample_rules_data)
+
+    mock_phabrev_from_phid.side_effect = PhabricatorRevision.RevisionNotFound()
+    mock_phad_wait_delay.return_value = 0
+
+    with pytest.raises(PhabricatorRevision.RevisionNotFound):
+        _run_cli(
+            [
+                "--phabricator-revision-phid",
+                "PHID-DREV-0",
+                rules_path,
+            ],
+            "",
+            capsys,
+        )
+
+    assert mock_phabrev_from_phid.call_count == 2, (
+        "PhabricatorRevision.from_phid should have been retried"
+    )
+
+
 @mock.patch("reviewer_selector.cli.PhabricatorRevision", wraps=PhabricatorRevision)
 def test_phabricator_cli_overrides(
     mock_phabricator_revision: mock.Mock,
