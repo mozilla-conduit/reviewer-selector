@@ -16,12 +16,15 @@ from reviewer_selector.review import (
 def test_reviewer_hashable():
     r = UserReviewer("bob")
     rbis = UserReviewer("bob")
+    rcaps = UserReviewer("BOB")
     rblocking = UserReviewer("bob", blocking=True)
     rgroup = GroupReviewer("bob")
     rgroupbis = GroupReviewer("bob", members={r.name})
 
     assert not r.is_group, "UserReviewer should not have is_group set"
     assert r == rbis, "Equal reviewers don't compare as equal"
+    assert rcaps == r, "Equal reviewers with case differences don't compare as equal"
+    assert rcaps in {r}, "Equal reviewers with case differences don't hash as equal"
     assert len({r, rbis}) == 1, "Equal reviewers duplicated in set"
     assert r != rgroup, "User and group with the same name should be different"
     assert len({r, rgroup}) == 2, (

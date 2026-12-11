@@ -3,7 +3,7 @@ import logging
 import sys
 from abc import ABCMeta, abstractmethod
 from collections.abc import Iterable, Mapping
-from dataclasses import asdict, dataclass, field
+from dataclasses import dataclass, field, replace
 from functools import cached_property
 from typing import Any, Self, override
 
@@ -15,16 +15,34 @@ logger = logging.getLogger(__name__)
 @dataclass(frozen=True)
 class Reviewer:
     name: str
-    is_group: bool = field(default=False)
     blocking: bool = field(default=False, hash=False, compare=False)
+    is_group: bool = field(default=False, kw_only=True)
 
     # Metadata is a free-form dict for implementation to store additional information as
     # needed. It is not used for comparison operations.
     # It is recommended to always use `get` over indexing to handle missing cases.
-    metadata: dict[str, Any] = field(default_factory=dict, hash=False, compare=False)
+    metadata: dict[str, Any] = field(
+        default_factory=dict, hash=False, compare=False, kw_only=True
+    )
 
     def __init__(self, *args, **kwargs):
         raise TypeError("Use a subclass of this metaclass")
+
+    def __post_init__(self):
+        # Normalise reviewer names to lower case.
+        object.__setattr__(self, "name", self.name.lower())
+
+    def __str__(self) -> str:
+        s = ""
+        if self.is_group:
+            s += "#"
+
+        s += self.name
+
+        if self.blocking:
+            s += "!"
+
+        return s
 
     @staticmethod
     def flatten(*reviewers: Iterable[Reviewer]) -> set[Reviewer]:
@@ -80,18 +98,17 @@ class Reviewer:
 
     def mutate(self, **kwargs) -> Self:
         """Return a mutated Reviewer based on the current instance."""
-        values = asdict(self)
 
-        values.update(**kwargs)
-
-        return self.__class__(**values)
+        return replace(self, **kwargs)
 
 
 @dataclass(frozen=True)
 class UserReviewer(Reviewer):
     is_group: bool = field(default=False)
 
-    as_groups: set[str] = field(default_factory=set, hash=False, compare=False)
+    as_groups: set[str] = field(
+        default_factory=set, hash=False, compare=False, kw_only=True
+    )
 
     @override
     def _merge_properties(self, other: UserReviewer) -> dict[str, Any]:
@@ -102,7 +119,9 @@ class UserReviewer(Reviewer):
 class GroupReviewer(Reviewer):
     is_group: bool = field(default=True)
 
-    members: set[str] = field(default_factory=set, hash=False, compare=False)
+    members: set[str] = field(
+        default_factory=set, hash=False, compare=False, kw_only=True
+    )
 
     @override
     def _merge_properties(self, other: GroupReviewer) -> dict[str, Any]:
@@ -288,7 +307,7 @@ class MappingUserResolver(UserResolver):
     @override
     def invert_one(self, reviewer: Reviewer) -> Reviewer:
         """Invert the mapping, and remove group prefix."""
-        name = reviewer.name.removeprefix(self._group_prefix)
+        name = reviewer.name.removeprefix(self._group_prefix.lower())
 
         if name in self._inverted_user_map:
             name = self._inverted_user_map[name]
