@@ -70,6 +70,7 @@ def assign_reviewers(
 
     reviewers = set(resolver.resolve_reviewers(reviewers))
 
+    logger.debug("Desired reviewers: " + ", ".join(str(r) for r in reviewers))
     try:
         status = reviewable.add_new_reviewers(reviewers)
     except PermissionError:
