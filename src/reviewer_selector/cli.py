@@ -3,12 +3,13 @@ import logging
 import os
 import sys
 from functools import lru_cache
+from time import sleep
 from typing import Any
 
 import sentry_sdk
 
 from reviewer_selector.assign_reviewers import assign_reviewers
-from reviewer_selector.consts import version
+from reviewer_selector.consts import PHAB_SECURE_WAIT_DELAY, version
 from reviewer_selector.github import GitHubPR
 from reviewer_selector.patch import PatchSource, StdinPatchSource
 from reviewer_selector.phabricator import PhabricatorRevision
@@ -204,9 +205,21 @@ def create_phabricator_objects(
         logger.debug(
             f"Resolving Revision PHID {args.phabricator_revision_phid} at {phab_base_url} ..."
         )
-        phabrev = PhabricatorRevision.from_phid(
-            phab_base_url, args.phabricator_revision_phid, phabricator_api_token
-        )
+        try:
+            phabrev = PhabricatorRevision.from_phid(
+                phab_base_url, args.phabricator_revision_phid, phabricator_api_token
+            )
+
+        except PhabricatorRevision.RevisionNotFound:
+            logger.info(
+                f"Revision PHID {args.phabricator_revision_phid} not found, "
+                + "waiting for phab-bot to publish it ..."
+            )
+            sleep(PHAB_SECURE_WAIT_DELAY)
+
+            phabrev = PhabricatorRevision.from_phid(
+                phab_base_url, args.phabricator_revision_phid, phabricator_api_token
+            )
 
     else:
         phabrev = PhabricatorRevision(
