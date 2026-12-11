@@ -3,7 +3,7 @@ import logging
 import sys
 from abc import ABCMeta, abstractmethod
 from collections.abc import Iterable, Mapping
-from dataclasses import asdict, dataclass, field
+from dataclasses import dataclass, field, replace
 from functools import cached_property
 from typing import Any, Self, override
 
@@ -82,11 +82,8 @@ class Reviewer:
 
     def mutate(self, **kwargs) -> Self:
         """Return a mutated Reviewer based on the current instance."""
-        values = asdict(self)
 
-        values.update(**kwargs)
-
-        return self.__class__(**values)
+        return replace(self, **kwargs)
 
 
 @dataclass(frozen=True)
