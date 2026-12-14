@@ -4524,7 +4524,7 @@
         {
           "type": "differential-affected-files",
           "operator": "matches-regexp",
-          "value": "/?services/settings/"
+          "value": "^/services/settings/(?!dumps/)"
         }
       ],
       "actions": [
@@ -4555,9 +4555,11 @@
           ]
         },
         {
-          "type": "unknown",
-          "operator": "unknown",
-          "value": "Repository projects include none ofreviewer-selector"
+          "type": "differential-author-projects",
+          "operator": "include-none-of",
+          "value": [
+            "moz-phab-reviewers"
+          ]
         }
       ],
       "actions": [
@@ -4973,8 +4975,8 @@
           "type": "repository",
           "operator": "is-any-of",
           "value": [
-            "lando",
-            "reviewer-selector"
+            "lando-main",
+            "reviewer-selector-main"
           ]
         },
         {
@@ -6933,7 +6935,7 @@
     },
     "v-c-t-reviewers": {
       "id": "v-c-t-reviewers",
-      "display_name": "v-c-t reviewers",
+      "display_name": "v-c-t-reviewers",
       "members": [
         "jcristau",
         "sheehan",
@@ -6945,8 +6947,8 @@
       "display_name": "webcompat-reviewers",
       "members": [
         "dholbert",
+        "jgraham",
         "ksenia",
-        "miketaylr",
         "skyschub",
         "twisniewski"
       ]
@@ -6975,7 +6977,6 @@
       "members": [
         "ErichDonGubler",
         "aleiserson",
-        "bradwerth",
         "jgilbert",
         "jimb",
         "jnicol",
@@ -8648,13 +8649,6 @@
       ]
     },
     {
-      "phabricator_username": "miketaylr",
-      "reason": "no_people_directory_cookie",
-      "referenced_in": [
-        "group:webcompat-reviewers"
-      ]
-    },
-    {
       "phabricator_username": "nlapre",
       "reason": "no_people_directory_cookie",
       "referenced_in": [
@@ -8797,11 +8791,11 @@
     }
   ],
   "metadata": {
-    "extracted_at": "2026-12-07T07:04:18.988160Z",
+    "extracted_at": "2026-12-14T04:18:21.550190Z",
     "total_rules": 119,
     "total_groups": 130,
-    "total_users_resolved": 343,
-    "total_users_unresolved": 37,
+    "total_users_resolved": 342,
+    "total_users_unresolved": 36,
     "phabricator_instance": "phabricator.services.mozilla.com",
     "scrape_status": {
       "rules_complete": true,
