@@ -9,7 +9,7 @@ from typing import Any
 import sentry_sdk
 
 from reviewer_selector.assign_reviewers import assign_reviewers
-from reviewer_selector.consts import PHAB_SECURE_WAIT_DELAY, version
+from reviewer_selector.consts import PHAB_SECURE_WAIT_DELAY_SECONDS, version
 from reviewer_selector.github import GitHubPR
 from reviewer_selector.patch import PatchSource, StdinPatchSource
 from reviewer_selector.phabricator import PhabricatorRevision
@@ -215,7 +215,7 @@ def create_phabricator_objects(
                 f"Revision PHID {args.phabricator_revision_phid} not found, "
                 + "waiting for phab-bot to publish it ..."
             )
-            sleep(PHAB_SECURE_WAIT_DELAY)
+            sleep(PHAB_SECURE_WAIT_DELAY_SECONDS)
 
             phabrev = PhabricatorRevision.from_phid(
                 phab_base_url, args.phabricator_revision_phid, phabricator_api_token

@@ -720,7 +720,7 @@ def test_phabricator_revision(
     )
 
 
-@mock.patch("reviewer_selector.cli.PHAB_SECURE_WAIT_DELAY")
+@mock.patch("reviewer_selector.cli.PHAB_SECURE_WAIT_DELAY_SECONDS")
 @mock.patch("reviewer_selector.phabricator.PhabricatorRevision.from_phid")
 @pytest.mark.usefixtures(
     "mock_phabricator_api_token",
