@@ -554,7 +554,7 @@ def test_github_reports(
         """
         rules = Rules(rules_dict)
         if type != "success":
-            rules.errors = {"H1": ["some error", "another error"]}
+            rules.errors["H1"] = ["some error", "another error"]
         return rules
 
     mock_rules.side_effect = mocked_rules

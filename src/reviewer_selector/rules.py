@@ -1,19 +1,206 @@
 import json
 import logging
 from collections import defaultdict
-from collections.abc import Iterable, Mapping, Sized
-from typing import Any, Self
+from collections.abc import Iterable, Mapping, MutableMapping, Sized
+from dataclasses import field
+from enum import Enum
+from typing import Any, ClassVar, Self
 
 import regex
+from pydantic import BaseModel, model_validator
 
 from reviewer_selector.patch import Patch
 from reviewer_selector.review import GroupReviewer, Reviewer, UserReviewer
 
 RulesData = Mapping[str, Any]
-Rule = Mapping[str, Any]
-RulesErrors = Mapping[str, list[str]]
+RulesErrors = MutableMapping[str, list[str]]
 
 logger = logging.getLogger(__name__)
+
+
+class RuleContext(BaseModel):
+    repos: set[str]
+    changed_files: set[str]
+    errors: list[str] = field(default_factory=list)
+
+
+class Rule(BaseModel):
+    id: str
+    name: str = field(default="no name")
+    author: str = field(default="no author")
+    status: str = field(default="no status")
+    type: str = field(default="no type")
+    conditions: list[RuleCondition] = field(default_factory=list)
+    actions: list[RuleAction] = field(default_factory=list)
+
+
+class ConditionType(str, Enum):
+    DIFFERENTIAL_AFFECTED_FILES = "differential-affected-files"
+    DIFFERENTIAL_AUTHOR = "differential-author"
+    DIFFERENTIAL_AUTHOR_PROJECTS = "differential-author-projects"
+    DIFFERENTIAL_PROJECT_TAGS = "differential-project-tags"
+    DIFFERENTIAL_PROJECT_TAGS_ADDED = "differential-project-tags-added"
+    DIFFERENTIAL_REVIEWERS = "differential-reviewers"
+    DIFFERENTIAL_REVISION = "differential-revision"
+    DIFFERENTIAL_REVISION_STATUS = "differential-revision-status"
+    DIFFERENTIAL_TITLE = "differential-title"
+    HERALD_RULE = "herald-rule"
+    REPOSITORY = "repository"
+    UNKNOWN = "unknown"
+
+
+class ConditionOperator(str, Enum):
+    CONTAINS = "contains"
+    DOES_NOT_CONTAIN = "does-not-contain"
+    DOES_NOT_MATCH_REGEXP = "does-not-match-regexp"
+    EXISTS = "exists"
+    INCLUDE_ALL_OF = "include-all-of"
+    INCLUDE_NONE_OF = "include-none-of"
+    IS_ANY_OF = "is-any-of"
+    IS_NOT_ANY_OF = "is-not-any-of"
+    MATCHES = "matches"
+    MATCHES_REGEXP = "matches-regexp"
+    UNKNOWN = "unknown"
+
+    def validate_value(self, to_match: Any):
+        """Validate that the `to_match` value is compatible with this operator."""
+        if self in self.single_valued_operators():
+            if not self.is_single_value(to_match):
+                raise ValueError(f"{self} expects single `value`, not {to_match}")
+        elif self.is_single_value(to_match):
+            raise ValueError(f"{self} expects array-like `value`, not {to_match}")
+
+    @classmethod
+    def single_valued_operators(cls) -> set[Self]:
+        """Operators which don't accept lists of values."""
+        return {
+            cls.CONTAINS,
+            cls.DOES_NOT_CONTAIN,
+            cls.EXISTS,
+            cls.MATCHES_REGEXP,
+            cls.DOES_NOT_MATCH_REGEXP,
+            # The herald crawler records a textual description of the unknown rule in
+            # the value.
+            cls.UNKNOWN,
+        }
+
+    def apply(self, values: Any, to_match: Any, context: RuleContext) -> bool:
+        # Unconditionally lift single values into an arroy for list comprehension-based logic.
+        if self.is_single_value(values):
+            values = [values]
+
+        if self == self.CONTAINS:
+            return any(to_match in v for v in values)
+        if self == self.DOES_NOT_CONTAIN:
+            return not any(to_match in v for v in values)
+
+        if self == self.EXISTS:
+            return bool(values) == bool(to_match)
+
+        if self == self.IS_ANY_OF:
+            return any(v in to_match for v in values)
+        if self == self.IS_NOT_ANY_OF:
+            return not any(v in to_match for v in values)
+
+        if self == self.MATCHES_REGEXP:
+            return self.matches_regexp(values, to_match, context)
+        if self == self.DOES_NOT_MATCH_REGEXP:
+            return not self.matches_regexp(values, to_match, context)
+
+        raise NotImplementedError(f"Operator application not implemented for {self}")
+
+    @classmethod
+    def is_single_value(cls, value: Any):
+        return isinstance(value, str) or not isinstance(value, Iterable)
+
+    @classmethod
+    def matches_regexp(cls, values: str, pattern: str, context: RuleContext) -> bool:
+        try:
+            comp_re = regex.compile(pattern)
+        except regex.error:
+            error = f"Problematic pattern: {cls._safe_pattern(pattern)}"
+            context.errors.append(error)
+            logger.exception(error)
+            return False
+        try:
+            return any(comp_re.search(f, timeout=5) for f in values)
+        except TimeoutError:
+            logger.exception(
+                f"Problematic pattern caused a timeout: {cls._safe_pattern(pattern)}"
+            )
+
+    @classmethod
+    def _safe_pattern(cls, pattern: str) -> str:
+        """Prepare a RegExp pattern for safe rendering in Markdown."""
+        escaped_backticks = pattern.replace("`", "\\`")
+        return f"`@{escaped_backticks}@`"
+
+
+class RuleCondition(BaseModel):
+    SUPPORTED_TYPES: ClassVar = (
+        ConditionType.DIFFERENTIAL_AFFECTED_FILES,
+        ConditionType.REPOSITORY,
+    )
+    SUPPORTED_OPERATORS: ClassVar = (
+        ConditionOperator.CONTAINS,
+        ConditionOperator.DOES_NOT_CONTAIN,
+        ConditionOperator.EXISTS,
+        ConditionOperator.IS_ANY_OF,
+        ConditionOperator.IS_NOT_ANY_OF,
+        ConditionOperator.MATCHES_REGEXP,
+        ConditionOperator.DOES_NOT_MATCH_REGEXP,
+    )
+
+    type: ConditionType
+    operator: ConditionOperator
+    value: Any
+
+    @model_validator(mode="after")
+    def validate_single_valued_operators(self) -> Self:
+        self.operator.validate_value(self.value)
+        return self
+
+    @model_validator(mode="after")
+    def warn_on_unsupported_type(self) -> Self:
+        if self.type not in self.SUPPORTED_TYPES:
+            logger.warning(f"Unsupported (but known) type {self.type}")
+        return self
+
+    @model_validator(mode="after")
+    def warn_on_unsupported_operator(self) -> Self:
+        if self.operator not in self.SUPPORTED_OPERATORS:
+            logger.warning(f"Unsupported (but known) operator {self.operator}")
+        return self
+
+
+class RuleAction(BaseModel):
+    type: ActionType
+    reviewers: list[ActionReviewer] | None = field(default=None)
+
+    @model_validator(mode="after")
+    def validate_non_empty_reviewers(self) -> Self:
+        if self.type == ActionType.ADD_REVIEWERS and self.reviewers is None:
+            raise ValueError("Undefined reviewers on `add-reviewers` action")
+        return self
+
+    @model_validator(mode="after")
+    def warn_on_handled_action(self) -> Self:
+        if self.type != ActionType.ADD_REVIEWERS:
+            logger.warning(f"Unsupported (but known) action {self.type}")
+        return self
+
+
+class ActionType(str, Enum):
+    ADD_COMMENT = "add-comment"
+    ADD_REVIEWERS = "add-reviewers"
+    SEND_EMAIL = "send-email"
+    # UNKNOWN = "unknown"
+
+
+class ActionReviewer(BaseModel):
+    target: str
+    is_group: bool = False
+    blocking: bool = False
 
 
 class Rules(Sized):
@@ -47,28 +234,60 @@ class Rules(Sized):
     ) -> Iterable[Reviewer]:
         """Return set of Reviewers from matching rules."""
 
-        changed_files = list(patch.get_changed_files())
+        changed_files = set(patch.get_changed_files())
         reviewers: dict[Reviewer, Reviewer] = {}
 
         repos = set(repos)
         if not repos:
             logger.info("No repositories specified, ignoring repository filters.")
 
-        for rule in self._rules.get("rules", []):
-            if repos and not self.rule_matches_repos(rule, repos):
-                logger.debug(
-                    f"Rule {rule['id']} ({rule['name']}) doesn't match repositories"
-                )
-                continue
-            if self.rule_matches_files(rule, changed_files):
-                logger.info(f"Rule {rule['id']} ({rule['name']}) matches files")
+        for rule_data in self._rules.get("rules", []):
+            rule = Rule(**rule_data)
+            context = RuleContext(
+                rule=rule.id, repos=repos, changed_files=changed_files
+            )
+
+            if self.conditions_match(rule.conditions, context)[0]:
                 rule_reviewers = self.get_rule_reviewers(rule)
                 added_reviewers = {r: r for r in rule_reviewers if r not in reviewers}
                 updated_reviewers = [r for r in rule_reviewers if r in reviewers]
                 for r in updated_reviewers:
                     reviewers[r] = reviewers[r].merge(r)
                 reviewers.update(added_reviewers)
+
+            if context.errors:
+                self.errors[rule.id].extend(context.errors)
+
         return set(reviewers.values())
+
+    @classmethod
+    def conditions_match(
+        cls,
+        conditions: list[RuleCondition],
+        context: RuleContext,
+    ) -> tuple[bool, list[str]]:
+        matches = False
+
+        matches = all(Rules.condition_matches(c, context) for c in conditions)
+
+        return (matches, context.errors)
+
+    @classmethod
+    def condition_matches(cls, condition: RuleCondition, context: RuleContext) -> bool:
+        if condition.type == ConditionType.REPOSITORY:
+            # If no repos are present in context, skip this condition.
+            return not context.repos or condition.operator.apply(
+                context.repos, condition.value, context
+            )
+
+        if condition.type == ConditionType.DIFFERENTIAL_AFFECTED_FILES:
+            return condition.operator.apply(
+                context.changed_files, condition.value, context
+            )
+
+        logger.warning(f"Unsupported condition type {condition.type}")
+
+        return True
 
     def populate_groups(self, reviewers: Iterable[Reviewer]) -> set[Reviewer]:
         """Populate members attribute of GroupReviewers based on the Rule-set."""
@@ -99,69 +318,29 @@ class Rules(Sized):
 
         return set(rdict.values())
 
-    def rule_matches_repos(self, rule: Rule, repos: Iterable[str]) -> bool:
-        """Check if rule passes repository filter."""
-        repos_set = list(repos)
-        if not repos_set:
-            return True
-        for cond in rule.get("conditions", []):
-            if cond.get("type") == "repository":
-                rule_repos = cond.get("value", [])
-                return any(r in rule_repos for r in repos_set)
-        return True
-
-    def rule_matches_files(self, rule: Rule, changed_files: Iterable[str]) -> bool:
-        """Check if any changed file matches rule's regex."""
-        changed_files = list(changed_files)
-        for cond in rule.get("conditions", []):
-            if cond.get("type") == "differential-affected-files":
-                pattern = cond.get("value", "")
-                try:
-                    comp_re = regex.compile(pattern)
-                except regex.error:
-                    rule_id = rule.get("id", "rule without id")
-                    self.errors[rule_id].append(
-                        f"Problematic pattern: {self._safe_pattern(pattern)}"
-                    )
-                    logger.exception(
-                        f"Problematic pattern in {rule_id}: {self._safe_pattern(pattern)}"
-                    )
-                    continue
-                try:
-                    return any(comp_re.search(f, timeout=5) for f in changed_files)
-                except TimeoutError:
-                    logger.exception(
-                        f"Problematic pattern in {rule.get('id')} caused a timeout: {self._safe_pattern(pattern)}"
-                    )
-                    continue
-        return False
-
     @classmethod
-    def _safe_pattern(cls, pattern: str) -> str:
-        """Prepare a RegExp pattern for safe rendering in Markdown."""
-        escaped_backticks = pattern.replace("`", "\\`")
-        return f"`@{escaped_backticks}@`"
-
-    def get_rule_reviewers(self, rule: Rule) -> Iterable[Reviewer]:
+    def get_rule_reviewers(cls, rule: Rule) -> Iterable[Reviewer]:
         """Extract reviewers from rule's add-reviewers action.
 
         Each entry is unique."""
         result: set[Reviewer] = set()
-        for action in rule.get("actions", []):
-            if action.get("type") == "add-reviewers":
+        for action in rule.actions:
+            if action.type == ActionType.ADD_REVIEWERS:
                 action_reviewers_set: set[str] = set()
-                for reviewer in action.get("reviewers", []):
-                    is_group = reviewer.get("is_group", False)
+                # We know action.reviewers is not None,
+                # as it's enforced during validation.
+                for reviewer in action.reviewers:
+                    is_group = reviewer.is_group
                     reviewer_class = GroupReviewer if is_group else UserReviewer
                     result.add(
                         reviewer_class(
-                            name=reviewer["target"],
-                            blocking=reviewer.get("blocking", False),
+                            name=reviewer.target,
+                            blocking=reviewer.blocking,
                         )
                     )
-                    action_reviewers_set.add(reviewer["target"])
+                    action_reviewers_set.add(reviewer.target)
                 logger.info(
-                    f"Adding reviewers from rule {rule['id']}: "
+                    f"Adding reviewers from rule {rule.id}: "
                     + (", ".join(action_reviewers_set))
                 )
         return result

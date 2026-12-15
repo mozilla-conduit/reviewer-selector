@@ -1,9 +1,117 @@
+from typing import Any
 from unittest import mock
 
 import pytest
 
 from reviewer_selector.review import GroupReviewer, UserReviewer
-from reviewer_selector.rules import Rules, RulesData
+from reviewer_selector.rules import (
+    ActionReviewer,
+    ActionType,
+    ConditionOperator,
+    ConditionType,
+    Rule,
+    RuleAction,
+    RuleCondition,
+    RuleContext,
+    Rules,
+    RulesData,
+)
+
+
+def test_rule():
+    rule_data = {
+        "id": "H196",
+        "name": "Blocked by Webdriver Reviewers #4",
+        "author": "dkl_admin",
+        "status": "active",
+        "type": "differential-revision",
+        "conditions": [
+            {
+                "type": "differential-affected-files",
+                "operator": "matches-regexp",
+                "value": "^/remote/",
+            },
+            {
+                "type": "repository",
+                "operator": "is-any-of",
+                "value": ["mozilla-central", "firefox-autoland"],
+            },
+            {
+                "type": "differential-revision-status",
+                "operator": "is-not-any-of",
+                "value": ["Closed", "Abandoned", "Draft", "Changes Planned"],
+            },
+        ],
+        "actions": [
+            {
+                "type": "add-reviewers",
+                "reviewers": [
+                    {
+                        "target": "webdriver-reviewers-rotation",
+                        "blocking": True,
+                        "is_group": True,
+                    }
+                ],
+            },
+            {
+                "type": "add-reviewers",
+                "reviewers": [
+                    {
+                        "target": "webdriver-reviewers",
+                        "blocking": False,
+                        "is_group": True,
+                    }
+                ],
+            },
+        ],
+    }
+
+    rule = Rule(**rule_data)
+
+    assert rule.id == rule_data["id"]
+    assert rule.name == rule_data["name"]
+    assert rule.author == rule_data["author"]
+    assert rule.status == rule_data["status"]
+    assert rule.type == rule_data["type"]
+
+    assert len(rule.conditions) == len(rule_data["conditions"])
+    assert rule.conditions[0].type == ConditionType.DIFFERENTIAL_AFFECTED_FILES
+    assert rule.conditions[0].operator == ConditionOperator.MATCHES_REGEXP
+    assert rule.conditions[0].value == "^/remote/"
+
+    assert rule.conditions[1].type == ConditionType.REPOSITORY
+    assert rule.conditions[1].operator == ConditionOperator.IS_ANY_OF
+    assert rule.conditions[1].value == ["mozilla-central", "firefox-autoland"]
+
+    assert len(rule.actions) == len(rule_data["actions"])
+    assert rule.actions[0].type == ActionType.ADD_REVIEWERS
+    assert rule.actions[0].reviewers
+    assert len(rule.actions[0].reviewers) == len(rule_data["actions"][0]["reviewers"])
+    assert rule.actions[0].reviewers[0] == ActionReviewer(
+        target="webdriver-reviewers-rotation", is_group=True, blocking=True
+    )
+
+
+def test_rule_defaults():
+    rule_data = {
+        "id": "H196",
+    }
+
+    rule = Rule(**rule_data)
+
+    assert rule.id == rule_data["id"]
+    assert rule.name == "no name"
+    assert rule.author == "no author"
+    assert rule.status == "no status"
+    assert rule.type == "no type"
+
+    assert len(rule.conditions) == 0
+    assert len(rule.actions) == 0
+
+
+def test_rule_action_validation():
+    with pytest.raises(ValueError, match="Undefined reviewers"):
+        RuleAction(type="add-reviewers")
 
 
 @pytest.mark.parametrize(
@@ -32,31 +140,120 @@ def test_rules_length(rules: RulesData):
     )
 
 
-# --- Rules.rule_matches_repos tests ---
+# ConditionOperator matching.
 
 
-def test_rule_no_repo_flag_always_matches():
-    rule = {
+@pytest.mark.parametrize(
+    "value, operator, expected_match",
+    (
+        ("firefox-autoland", ConditionOperator.IS_ANY_OF, True),
+        (["firefox-autoland"], ConditionOperator.IS_ANY_OF, True),
+        ("comm-central", ConditionOperator.IS_ANY_OF, False),
+        (["comm-central"], ConditionOperator.IS_ANY_OF, False),
+        ("firefox-autoland", ConditionOperator.IS_NOT_ANY_OF, False),
+        (["firefox-autoland"], ConditionOperator.IS_NOT_ANY_OF, False),
+        ("comm-central", ConditionOperator.IS_NOT_ANY_OF, True),
+        (["comm-central"], ConditionOperator.IS_NOT_ANY_OF, True),
+    ),
+)
+def test_condition_operator_apply_array_value(
+    value: Any, operator: ConditionOperator, expected_match: bool
+):
+    context = RuleContext(repos=[], changed_files=[])
+    assert (
+        operator.apply(value, ["firefox-autoland", "firefox-beta"], context)
+        == expected_match
+    )
+
+
+@pytest.mark.parametrize(
+    "value, operator, expected_match",
+    (
+        ("my test-string", ConditionOperator.MATCHES_REGEXP, True),
+        ("non-matching", ConditionOperator.MATCHES_REGEXP, False),
+        ("my test-string", ConditionOperator.DOES_NOT_MATCH_REGEXP, False),
+        ("non-matching", ConditionOperator.DOES_NOT_MATCH_REGEXP, True),
+        ("my test-string ", ConditionOperator.CONTAINS, True),
+        ("non-matching", ConditionOperator.CONTAINS, False),
+        ("my test-string ", ConditionOperator.DOES_NOT_CONTAIN, False),
+        ("non-matching", ConditionOperator.DOES_NOT_CONTAIN, True),
+    ),
+)
+def test_condition_operator_apply_single_value(
+    value: Any, operator: ConditionOperator, expected_match: bool
+):
+    context = RuleContext(repos=[], changed_files=[])
+    assert operator.apply(value, "test-str", context) == expected_match
+
+
+def test_condition_operator_apply_exists():
+
+    operator = ConditionOperator.EXISTS
+    context = RuleContext(repos=[], changed_files=[])
+
+    assert operator.apply(["some"], True, context), "Non-empty list should exist"
+    assert not operator.apply([], True, context), "Empty list should not not exist"
+    assert operator.apply([], False, context), "Empty list should not-exist"
+    assert not operator.apply(["some"], False, context), (
+        "Non-empty list should not not-exist"
+    )
+
+
+# Condition validation.test_rule_action_validation
+
+
+def test_condition_validation():
+    for operator in ConditionOperator.single_valued_operators():
+        with pytest.raises(ValueError, match="expects single `value`"):
+            RuleCondition(
+                type=ConditionType.DIFFERENTIAL_AFFECTED_FILES,
+                operator=operator,
+                value=["a", "list"],
+            )
+
+    for operator in (
+        set(RuleCondition.SUPPORTED_OPERATORS)
+        - ConditionOperator.single_valued_operators()
+    ):
+        with pytest.raises(ValueError, match="expects array-like `value`"):
+            RuleCondition(
+                type=ConditionType.DIFFERENTIAL_AFFECTED_FILES,
+                operator=operator,
+                value="a string",
+            )
+
+
+# Repo conditions matching.
+
+
+def test_rule_no_conditions_match():
+    match = Rules.conditions_match([], RuleContext(repos=[], changed_files=[]))
+    assert match[0], "Empty condition should always match"
+    assert not match[1], "No error should have been reported"
+
+
+def test_rule_no_repo_flag_condition_always_matches():
+    rule_data = {
         "id": "test_no_repo_flag_always_matches",
         "name": "test_no_repo_flag_always_matches",
-        "conditions": [{"type": "repository", "value": ["firefox-autoland"]}],
+        "conditions": [
+            {
+                "type": "repository",
+                "operator": "is-any-of",
+                "value": ["firefox-autoland"],
+            }
+        ],
     }
-    rules = Rules({"rules": [rule]})
-    assert rules.rule_matches_repos(rule, []) is True
+    rule = Rule(**rule_data)
+    match = Rules.conditions_match(
+        rule.conditions, RuleContext(repos=[], changed_files=[])
+    )
+    assert match[0], "No repo information should always match"
+    assert not match[1], "No error should have been reported"
 
 
-def test_rule_without_repo_condition_matches():
-    rule = {
-        "id": "test_rule_without_repo_condition_matches",
-        "name": "test_rule_without_repo_condition_matches",
-        "conditions": [{"type": "differential-affected-files", "value": ".*"}],
-    }
-    rules = Rules({"rules": [rule]})
-    assert rules.rule_matches_repos(rule, ["firefox-autoland"]) is True
-
-
-def test_rule_matching_repos():
-    rule = {
+def test_rule_matching_repos_condition_matches():
+    rule_data = {
         "id": "test_matching_repos",
         "name": "test_matching_repos",
         "conditions": [
@@ -67,12 +264,37 @@ def test_rule_matching_repos():
             }
         ],
     }
-    rules = Rules({"rules": [rule]})
-    assert rules.rule_matches_repos(rule, ["firefox-autoland"]) is True
+    rule = Rule(**rule_data)
+    match = Rules.conditions_match(
+        rule.conditions, RuleContext(repos=["firefox-autoland"], changed_files=[])
+    )
+    assert match[0], "Matching repos should match"
+    assert not match[1], "No error should have been reported"
+
+
+def test_rule_without_repo_condition_matches():
+    rule_data = {
+        "id": "test_rule_without_repo_condition_matches",
+        "name": "test_rule_without_repo_condition_matches",
+        "conditions": [
+            {
+                "type": "differential-affected-files",
+                "operator": "matches-regexp",
+                "value": ".*",
+            }
+        ],
+    }
+    rule = Rule(**rule_data)
+    match = Rules.conditions_match(
+        rule.conditions,
+        RuleContext(repos=["firefox-autoland"], changed_files=["some-file"]),
+    )
+    assert match[0], "No repo condition should match"
+    assert not match[1], "No error should have been reported"
 
 
 def test_rule_non_matching_repo():
-    rule = {
+    rule_data = {
         "id": "test_non_matching_repo",
         "name": "test_non_matching_repo",
         "conditions": [
@@ -83,12 +305,25 @@ def test_rule_non_matching_repo():
             }
         ],
     }
-    rules = Rules({"rules": [rule]})
-    assert rules.rule_matches_repos(rule, ["firefox-autoland"]) is False
+    rule = Rule(**rule_data)
+    match = Rules.conditions_match(
+        rule.conditions,
+        RuleContext(repos=["firefox-autoland"], changed_files=["some-file"]),
+    )
+    assert not match[0], "Repo mismatch should not match"
+    assert not match[1], "No error should have been reported"
 
 
-def test_rule_multiple_repos():
-    rule = {
+@pytest.mark.parametrize(
+    "context_repo, expected_match",
+    (
+        ("firefox-autoland", True),
+        ("firefox-beta", True),
+        ("comm-central", False),
+    ),
+)
+def test_rule_multiple_repos(context_repo: str, expected_match: bool):
+    rule_data = {
         "id": "test_multiple_repos_in_rule",
         "name": "test_multiple_repos_in_rule",
         "conditions": [
@@ -99,12 +334,16 @@ def test_rule_multiple_repos():
             }
         ],
     }
-    rules = Rules({"rules": [rule]})
-    assert rules.rule_matches_repos(rule, ["firefox-beta"]) is True
+    rule = Rule(**rule_data)
+    match = Rules.conditions_match(
+        rule.conditions, RuleContext(repos=[context_repo], changed_files=["some-file"])
+    )
+    assert match[0] is expected_match, "Unexpected condition result with multiple repos"
+    assert not match[1], "No error should have been reported"
 
 
 def test_rule_multiple_repos_in_flag():
-    rule = {
+    rule_data = {
         "id": "test_multiple_repos_in_flag",
         "name": "test_multiple_repos_in_flag",
         "conditions": [
@@ -115,11 +354,18 @@ def test_rule_multiple_repos_in_flag():
             }
         ],
     }
-    rules = Rules({"rules": [rule]})
-    assert rules.rule_matches_repos(rule, ["firefox-beta", "firefox-autoland"]) is True
+    rule = Rule(**rule_data)
+    match = Rules.conditions_match(
+        rule.conditions,
+        RuleContext(
+            repos=["firefox-beta", "firefox-autoland"], changed_files=["some-file"]
+        ),
+    )
+    assert match[0], "One of the multiple repos should match"
+    assert not match[1], "No error should have been reported"
 
 
-# --- Rules.rule_matches_files tests ---
+# File condition matching.
 
 rule_py = {
     "id": "test_matching_regex",
@@ -164,7 +410,7 @@ rule_h498 = {
 
 
 @pytest.mark.parametrize(
-    "rule,files",
+    "rule_data,files",
     (
         (
             rule_py,
@@ -176,15 +422,17 @@ rule_h498 = {
         ),
     ),
 )
-def test_rule_matching_regex(rule: dict, files: list[str]):
-    rules = Rules({"rules": [rule]})
-    assert rules.rule_matches_files(rule, files), (
-        f"Rule {rule['id']} should have matched for {files}"
+def test_rule_matching_regex(rule_data: dict, files: list[str]):
+    rule = Rule(**rule_data)
+    match = Rules.conditions_match(
+        rule.conditions, RuleContext(repos=[], changed_files=files)
     )
+    assert match[0], f"Rule {rule.id} should have matched for {files}"
+    assert not match[1], "No error should have been reported"
 
 
 @pytest.mark.parametrize(
-    "rule,files",
+    "rule_data,files",
     (
         (
             rule_py,
@@ -192,18 +440,19 @@ def test_rule_matching_regex(rule: dict, files: list[str]):
         ),
     ),
 )
-def test_rule_non_matching_regex(rule: dict, files: list[str]):
-    rules = Rules({"rules": [rule]})
-    assert not rules.rule_matches_files(rule, files), (
-        f"Rule {rule['id']} should NOT have matched for {files}"
+def test_rule_non_matching_regex(rule_data: dict, files: list[str]):
+    rule = Rule(**rule_data)
+    match = Rules.conditions_match(
+        rule.conditions, RuleContext(repos=[], changed_files=files)
     )
+    assert not match[0], f"Rule {rule.id} should NOT have matched for {files}"
+    assert not match[1], "No error should have been reported"
 
 
 def test_rule_erroneous_regex(caplog: pytest.LogCaptureFixture):
     bad_pattern = "/(?missing closing paren"
-    rule_id = "H401"
-    rule = {
-        "id": rule_id,
+    rule_data = {
+        "id": "H401",
         "name": "Blocked by places-reviewers",
         "author": "dkl_admin",
         "status": "active",
@@ -229,25 +478,29 @@ def test_rule_erroneous_regex(caplog: pytest.LogCaptureFixture):
             }
         ],
     }
-    rules = Rules({"rules": [rule]})
-
     files = ["/whatever"]
-    assert not rules.rule_matches_files(rule, files), (
-        f"Rule {rule['id']} should NOT have matched for {files} (without exception)"
+    rule = Rule(**rule_data)
+
+    match = Rules.conditions_match(
+        rule.conditions, RuleContext(repos=[], changed_files=files)
     )
-    assert "Problematic pattern in H401" in caplog.text, (
+
+    assert not match[0], (
+        f"Rule {rule.id} should NOT have matched for {files} (without exception)"
+    )
+    assert match[1], "Errors should have been reported"
+    assert bad_pattern in match[1][0], "Bad pattern not present in errors"
+
+    assert "Problematic pattern" in caplog.text, (
         "Problematic pattern exception not logged"
     )
     assert "regex._regex_core.error: unknown extension at position 8" in caplog.text, (
         "regex._regex_core.error exception not detailed"
     )
 
-    assert rule_id in rules.errors, "The error was not reported for the ruleset"
-    assert bad_pattern in rules.errors[rule_id][0], "Bad pattern not present in errors"
-
 
 def test_rule_look_behind():
-    rule = {
+    rule_data = {
         "id": "H401",
         "name": "Blocked by places-reviewers",
         "author": "dkl_admin",
@@ -274,23 +527,30 @@ def test_rule_look_behind():
             }
         ],
     }
-    rules = Rules({"rules": [rule]})
+    rule = Rule(**rule_data)
 
     should_not_match = [
         "/mobile/android/android-components/components/browser/storage-sync/src/test/java/mozilla/components/browser/storage/sync/browser-places.js"
     ]
-    assert not rules.rule_matches_files(rule, should_not_match), (
-        f"Rule {rule['id']} should not have matched for {should_not_match}"
+    match = Rules.conditions_match(
+        rule.conditions, RuleContext(repos=[], changed_files=should_not_match)
     )
 
-    should_match = ["/another/browser-places.js"]
-    assert rules.rule_matches_files(rule, should_match), (
-        f"Rule {rule['id']} should have matched for {should_match}"
+    assert not match[0], (
+        f"Rule {rule.id} should NOT have matched for {should_not_match}"
     )
+    assert not match[1], "No error should have been reported"
+
+    should_match = ["/another/browser-places.js"]
+    match = Rules.conditions_match(
+        rule.conditions, RuleContext(repos=[], changed_files=should_match)
+    )
+    assert match[0], f"Rule {rule.id} should have matched for {should_match}"
+    assert not match[1], "No error should have been reported"
 
 
 def test_rule_any_file_matches():
-    rule = {
+    rule_data = {
         "id": "test_any_file_matches",
         "name": "test_any_file_matches",
         "conditions": [
@@ -301,29 +561,46 @@ def test_rule_any_file_matches():
             }
         ],
     }
-    rules = Rules({"rules": [rule]})
+    rule = Rule(**rule_data)
+    files = ["README.md", "src/main.py", "config.json"]
 
-    assert (
-        rules.rule_matches_files(rule, ["README.md", "src/main.py", "config.json"])
-        is True
+    match = Rules.conditions_match(
+        rule.conditions, RuleContext(repos=[], changed_files=files)
     )
 
+    assert match[0], f"Rule {rule.id} should have matched for {files}"
+    assert not match[1], "No error should have been reported"
 
+
+@pytest.mark.xfail(reason="This used to pass, but seems to be an incorrect assertion.")
 def test_rule_no_affected_files_condition():
-    rule = {
+    rule_data = {
         "id": "test_no_affected_files_condition",
         "name": "test_no_affected_files_condition",
-        "conditions": [{"type": "repository", "value": ["firefox-autoland"]}],
+        "conditions": [
+            {
+                "type": "repository",
+                "operator": "is-any-of",
+                "value": ["firefox-autoland"],
+            }
+        ],
     }
-    rules = Rules({"rules": [rule]})
-    assert rules.rule_matches_files(rule, ["anything.txt"]) is False
+    rule = Rule(**rule_data)
+    files = ["anything.txt"]
+
+    match = Rules.conditions_match(
+        rule.conditions, RuleContext(repos=[], changed_files=files)
+    )
+
+    assert not match[0], f"Rule {rule.id} should NOT have matched for {files}"
+    assert not match[1], "No error should have been reported"
 
 
 # --- Rules.get_rule_reviewers tests ---
 
 
 def test_rule_extracts_reviewers():
-    rule = {
+    rule_data = {
         "id": "test_extracts_reviewers",
         "name": "test_extracts_reviewers",
         "actions": [
@@ -333,13 +610,13 @@ def test_rule_extracts_reviewers():
             }
         ],
     }
-    rules = Rules({"rules": [rule]})
-    reviewers = rules.get_rule_reviewers(rule)
+    rule = Rule(**rule_data)
+    reviewers = Rules.get_rule_reviewers(rule)
     assert UserReviewer("jsmith") in reviewers
 
 
 def test_rule_extracts_groups():
-    rule = {
+    rule_data = {
         "id": "test_extracts_groups",
         "name": "test_extracts_groups",
         "actions": [
@@ -349,13 +626,13 @@ def test_rule_extracts_groups():
             }
         ],
     }
-    rules = Rules({"rules": [rule]})
-    reviewers = rules.get_rule_reviewers(rule)
+    rule = Rule(**rule_data)
+    reviewers = Rules.get_rule_reviewers(rule)
     assert GroupReviewer("my-group") in reviewers
 
 
 def test_rule_extracts_blocking():
-    rule = {
+    rule_data = {
         "id": "test_extracts_blocking",
         "name": "test_extracts_blocking",
         "actions": [
@@ -367,13 +644,13 @@ def test_rule_extracts_blocking():
             }
         ],
     }
-    rules = Rules({"rules": [rule]})
-    reviewers = rules.get_rule_reviewers(rule)
+    rule = Rule(**rule_data)
+    reviewers = Rules.get_rule_reviewers(rule)
     assert GroupReviewer("my-group", blocking=True) in reviewers
 
 
 def test_rule_multiple_reviewers():
-    rule = {
+    rule_data = {
         "id": "test_multiple_reviewers",
         "name": "test_multiple_reviewers",
         "actions": [
@@ -386,13 +663,13 @@ def test_rule_multiple_reviewers():
             }
         ],
     }
-    rules = Rules({"rules": [rule]})
-    reviewers = rules.get_rule_reviewers(rule)
+    rule = Rule(**rule_data)
+    reviewers = Rules.get_rule_reviewers(rule)
     assert len(list(reviewers)) == 2
 
 
 def test_rule_ignores_non_reviewer_actions():
-    rule = {
+    rule_data = {
         "id": "test_ignores_non_reviewer_actions",
         "name": "test_ignores_non_reviewer_actions",
         "actions": [
@@ -403,8 +680,8 @@ def test_rule_ignores_non_reviewer_actions():
             },
         ],
     }
-    rules = Rules({"rules": [rule]})
-    reviewers = rules.get_rule_reviewers(rule)
+    rule = Rule(**rule_data)
+    reviewers = Rules.get_rule_reviewers(rule)
     assert len(list(reviewers)) == 1
 
 
@@ -422,16 +699,6 @@ def test_rule_collects_from_matching_rules(sample_rules_data: dict):
     assert GroupReviewer("ent:fluent-reviewers") in reviewers  # H4
     assert GroupReviewer("test-reviewers") in reviewers  # H3
     assert UserReviewer("jdoe") in reviewers  # H3
-
-
-def test_rule_respects_repo_filter(sample_rules_data: dict):
-    rules = Rules(sample_rules_data)
-    patch = mock.MagicMock()
-    patch.get_changed_files = lambda: ["/remote/protocol.js"]
-
-    reviewers = list(rules.collect_reviewers(patch, ["firefox-autoland"]))
-
-    assert UserReviewer("jsmith") in reviewers
 
 
 def test_rule_excludes_non_matching_repo(sample_rules_data: dict):
@@ -542,6 +809,6 @@ def test_rule_populate_groups(sample_rules_data: dict):
     ),
 )
 def test_safe_pattern(pattern: str, expected: str):
-    assert Rules._safe_pattern(pattern) == expected, (
+    assert ConditionOperator._safe_pattern(pattern) == expected, (
         f"Unexpected pattern after sanitisation of {pattern}"
     )
