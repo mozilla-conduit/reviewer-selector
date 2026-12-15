@@ -10,6 +10,7 @@ classifiers = [
     "Programming Language :: Python :: 3",
 ]
 dependencies= [
+  "pydantic>=2.14.4",
   "regex>=2026.9.29",
   "requests",
   "rs_parsepatch",
