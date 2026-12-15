@@ -38,6 +38,8 @@ class ConditionType(str, Enum):
     DIFFERENTIAL_AFFECTED_FILES = "differential-affected-files"
     DIFFERENTIAL_AUTHOR = "differential-author"
     DIFFERENTIAL_AUTHOR_PROJECTS = "differential-author-projects"
+    DIFFERENTIAL_FILE_CONTENT = "differential-file-content"
+    DIFFERENTIAL_IS_NEW = "differential-is-new"
     DIFFERENTIAL_PROJECT_TAGS = "differential-project-tags"
     DIFFERENTIAL_PROJECT_TAGS_ADDED = "differential-project-tags-added"
     DIFFERENTIAL_REVIEWERS = "differential-reviewers"
@@ -46,6 +48,7 @@ class ConditionType(str, Enum):
     DIFFERENTIAL_TITLE = "differential-title"
     HERALD_RULE = "herald-rule"
     REPOSITORY = "repository"
+    REPOSITORY_PROJECTS = "repository-projects"
     UNKNOWN = "unknown"
 
 
@@ -55,7 +58,9 @@ class ConditionOperator(str, Enum):
     DOES_NOT_MATCH_REGEXP = "does-not-match-regexp"
     EXISTS = "exists"
     INCLUDE_ALL_OF = "include-all-of"
+    INCLUDE_ANY_OF = "include-any-of"
     INCLUDE_NONE_OF = "include-none-of"
+    IS = "is"
     IS_ANY_OF = "is-any-of"
     IS_NOT_ANY_OF = "is-not-any-of"
     MATCHES = "matches"
@@ -77,6 +82,7 @@ class ConditionOperator(str, Enum):
             cls.CONTAINS,
             cls.DOES_NOT_CONTAIN,
             cls.EXISTS,
+            cls.IS,
             cls.MATCHES_REGEXP,
             cls.DOES_NOT_MATCH_REGEXP,
             # The herald crawler records a textual description of the unknown rule in
@@ -139,6 +145,9 @@ class ConditionOperator(str, Enum):
 class RuleCondition(BaseModel):
     SUPPORTED_TYPES: ClassVar = (
         ConditionType.DIFFERENTIAL_AFFECTED_FILES,
+        # We statically support this in the Reviewable,
+        # so we don't want to warn about not supporting it.
+        ConditionType.DIFFERENTIAL_REVISION_STATUS,
         ConditionType.REPOSITORY,
     )
     SUPPORTED_OPERATORS: ClassVar = (
@@ -192,9 +201,14 @@ class RuleAction(BaseModel):
 
 class ActionType(str, Enum):
     ADD_COMMENT = "add-comment"
+    ADD_PROJECTS = "add-projects"
     ADD_REVIEWERS = "add-reviewers"
+    ADD_SUBSCRIBERS = "add-subscribers"
+    REMOVE_PROJECTS = "remove-projects"
+    REQUIRE_SECURE_EMAIL = "require-secure-mail"
+    RUN_BUILD_PLAN = "run-build-plan"
     SEND_EMAIL = "send-email"
-    # UNKNOWN = "unknown"
+    UNKNOWN = "unknown"
 
 
 class ActionReviewer(BaseModel):

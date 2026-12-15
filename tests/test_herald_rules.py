@@ -1,6 +1,8 @@
 import json
 from pathlib import Path
 
+from reviewer_selector.rules import ActionType, Rule
+
 HERALD_RULES = Path(__file__).parent.parent / "herald_rules.json"
 
 
@@ -24,24 +26,22 @@ def test_valid_reviewer_valid_targets():
 
     incorrect_rules = []
     all_targets = {}
-    for rule in rules:
-        rule_id = rule.get("id")
-        assert rule_id, f"Missing ID in rule {rule}"
+    for rule_data in rules:
+        rule_id = rule_data.get("id")
+        assert rule_id, f"Missing ID in rule {rule_data}"
 
-        actions = rule.get("actions")
-        assert actions, f"Empty actions for rule {rule_id}"
+        rule = Rule(**rule_data)
 
-        targets = {
-            r.get("target"): r.get("is_group")
-            for a in actions
-            for r in a.get("reviewers", [])
-            if a.get("type") == "add-reviewers"
-        }
+        add_reviewers = [a for a in rule.actions if a.type == ActionType.ADD_REVIEWERS]
+
+        assert not any(a.reviewers is None for a in add_reviewers)
+
+        targets = {r.target: r.is_group for a in add_reviewers for r in a.reviewers}
 
         all_targets.update(targets)
 
         if [t for t in targets if not t or t == "Restricted Project"]:
-            incorrect_rules.append(rule_id)
+            incorrect_rules.append(rule.id)
 
     assert not incorrect_rules, (
         f"Non-public add-reviewers target for rules: {', '.join(incorrect_rules)}"
