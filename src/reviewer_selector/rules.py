@@ -24,12 +24,18 @@ class RuleContext(BaseModel):
     errors: list[str] = field(default_factory=list)
 
 
+class RuleConditionMode(str, Enum):
+    ALL = "all"
+    ANY = "any"
+
+
 class Rule(BaseModel):
     id: str
     name: str = field(default="no name")
     author: str = field(default="no author")
     status: str = field(default="no status")
     type: str = field(default="no type")
+    condition_mode: RuleConditionMode = RuleConditionMode.ALL
     conditions: list[RuleCondition] = field(default_factory=list)
     actions: list[RuleAction] = field(default_factory=list)
 
@@ -61,7 +67,15 @@ class Rule(BaseModel):
             context.errors.append("No supported condition")
             return False
 
-        return all(m for m in matches if m is not None)
+        if self.condition_mode == "any":
+            op = any
+        elif self.condition_mode == "all":
+            op = all
+        else:
+            # We should never get here thanks to early validation.
+            raise ValueError("Unknown condition_mode {condition_mode}")
+
+        return op(m for m in matches if m is not None)
 
 
 class ConditionType(str, Enum):

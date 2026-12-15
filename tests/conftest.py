@@ -790,6 +790,7 @@ def sample_rules_data() -> dict[str, Any]:
             {
                 "id": "H1",
                 "name": "H1",
+                "condition_mode": "all",
                 "conditions": [
                     {
                         "type": "differential-affected-files",
@@ -829,6 +830,7 @@ def sample_rules_data() -> dict[str, Any]:
             {
                 "id": "H3",
                 "name": "H3",
+                "condition_mode": "all",
                 "conditions": [
                     {
                         "type": "differential-affected-files",
@@ -849,12 +851,18 @@ def sample_rules_data() -> dict[str, Any]:
             {
                 "id": "H4",
                 "name": "H4",
+                "condition_mode": "any",
                 "conditions": [
                     {
                         "type": "differential-affected-files",
                         "operator": "matches-regexp",
                         "value": r"\.ftl$",
-                    }
+                    },
+                    {
+                        "type": "differential-affected-files",
+                        "operator": "matches-regexp",
+                        "value": r"\.not-ftl-at-all$",
+                    },
                 ],
                 "actions": [
                     {
