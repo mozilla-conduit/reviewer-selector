@@ -24,12 +24,18 @@ class RuleContext(BaseModel):
     errors: list[str] = field(default_factory=list)
 
 
+class RuleConditionMode(str, Enum):
+    ALL = "all"
+    ANY = "any"
+
+
 class Rule(BaseModel):
     id: str
     name: str = field(default="no name")
     author: str = field(default="no author")
     status: str = field(default="no status")
     type: str = field(default="no type")
+    condition_mode: RuleConditionMode = RuleConditionMode.ALL
     conditions: list[RuleCondition] = field(default_factory=list)
     actions: list[RuleAction] = field(default_factory=list)
 
@@ -261,7 +267,7 @@ class Rules(Sized):
                 rule=rule.id, repos=repos, changed_files=changed_files
             )
 
-            if self.conditions_match(rule.conditions, context)[0]:
+            if self.conditions_match(rule.conditions, context, rule.condition_mode)[0]:
                 rule_reviewers = self.get_rule_reviewers(rule)
                 added_reviewers = {r: r for r in rule_reviewers if r not in reviewers}
                 updated_reviewers = [r for r in rule_reviewers if r in reviewers]
@@ -279,10 +285,19 @@ class Rules(Sized):
         cls,
         conditions: list[RuleCondition],
         context: RuleContext,
+        condition_mode: RuleConditionMode = RuleConditionMode.ALL,
     ) -> tuple[bool, list[str]]:
         matches = False
 
-        matches = all(Rules.condition_matches(c, context) for c in conditions)
+        if condition_mode == "any":
+            op = any
+        elif condition_mode == "all":
+            op = all
+        else:
+            # We should never get here thanks to early validation.
+            raise ValueError("Unknown condition_mode {condition_mode}")
+
+        matches = op(Rules.condition_matches(c, context) for c in conditions)
 
         return (matches, context.errors)
 

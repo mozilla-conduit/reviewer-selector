@@ -6,6 +6,7 @@
       "author": "dkl_admin",
       "status": "active",
       "type": "differential-revision",
+      "condition_mode": "all",
       "conditions": [
         {
           "type": "differential-affected-files",
@@ -60,6 +61,7 @@
       "author": "dkl_admin",
       "status": "active",
       "type": "differential-revision",
+      "condition_mode": "all",
       "conditions": [
         {
           "type": "differential-affected-files",
@@ -112,6 +114,7 @@
       "author": "dkl_admin",
       "status": "active",
       "type": "differential-revision",
+      "condition_mode": "all",
       "conditions": [
         {
           "type": "differential-affected-files",
@@ -154,6 +157,7 @@
       "author": "glob_admin",
       "status": "active",
       "type": "differential-revision",
+      "condition_mode": "all",
       "conditions": [
         {
           "type": "differential-affected-files",
@@ -208,6 +212,7 @@
       "author": "dkl_admin",
       "status": "active",
       "type": "differential-revision",
+      "condition_mode": "all",
       "conditions": [
         {
           "type": "repository",
@@ -231,7 +236,7 @@
           "type": "herald-rule",
           "operator": "matches",
           "value": [
-            "Blocked by GeckoView Reviewers (Affected Files)"
+            "H452"
           ]
         }
       ],
@@ -254,6 +259,7 @@
       "author": "dkl_admin",
       "status": "active",
       "type": "differential-revision",
+      "condition_mode": "all",
       "conditions": [
         {
           "type": "differential-revision-status",
@@ -321,6 +327,7 @@
       "author": "dkl_admin",
       "status": "active",
       "type": "differential-revision",
+      "condition_mode": "all",
       "conditions": [
         {
           "type": "repository",
@@ -363,6 +370,7 @@
       "author": "dkl_admin",
       "status": "active",
       "type": "differential-revision",
+      "condition_mode": "all",
       "conditions": [
         {
           "type": "differential-revision-status",
@@ -419,6 +427,7 @@
       "author": "dkl_admin",
       "status": "active",
       "type": "differential-revision",
+      "condition_mode": "all",
       "conditions": [
         {
           "type": "differential-author",
@@ -473,6 +482,7 @@
       "author": "dkl_admin",
       "status": "active",
       "type": "differential-revision",
+      "condition_mode": "all",
       "conditions": [
         {
           "type": "differential-revision-status",
@@ -517,6 +527,7 @@
       "author": "dkl_admin",
       "status": "active",
       "type": "differential-revision",
+      "condition_mode": "all",
       "conditions": [
         {
           "type": "repository",
@@ -559,6 +570,7 @@
       "author": "dkl_admin",
       "status": "active",
       "type": "differential-revision",
+      "condition_mode": "all",
       "conditions": [
         {
           "type": "differential-revision-status",
@@ -610,6 +622,7 @@
       "author": "dkl_admin",
       "status": "active",
       "type": "differential-revision",
+      "condition_mode": "all",
       "conditions": [
         {
           "type": "differential-revision-status",
@@ -665,6 +678,7 @@
       "author": "dkl_admin",
       "status": "active",
       "type": "differential-revision",
+      "condition_mode": "all",
       "conditions": [
         {
           "type": "differential-revision-status",
@@ -719,6 +733,7 @@
       "author": "dkl_admin",
       "status": "active",
       "type": "differential-revision",
+      "condition_mode": "all",
       "conditions": [
         {
           "type": "differential-revision-status",
@@ -774,6 +789,7 @@
       "author": "dkl_admin",
       "status": "active",
       "type": "differential-revision",
+      "condition_mode": "all",
       "conditions": [
         {
           "type": "differential-revision-status",
@@ -818,6 +834,7 @@
       "author": "dkl_admin",
       "status": "active",
       "type": "differential-revision",
+      "condition_mode": "all",
       "conditions": [
         {
           "type": "differential-revision-status",
@@ -886,6 +903,7 @@
       "author": "dkl_admin",
       "status": "active",
       "type": "differential-revision",
+      "condition_mode": "all",
       "conditions": [
         {
           "type": "differential-affected-files",
@@ -937,6 +955,7 @@
       "author": "dkl_admin",
       "status": "active",
       "type": "differential-revision",
+      "condition_mode": "all",
       "conditions": [
         {
           "type": "repository",
@@ -993,6 +1012,7 @@
       "author": "zeid_admin",
       "status": "active",
       "type": "differential-revision",
+      "condition_mode": "all",
       "conditions": [
         {
           "type": "differential-revision-status",
@@ -1046,6 +1066,7 @@
       "author": "dkl_admin",
       "status": "active",
       "type": "differential-revision",
+      "condition_mode": "all",
       "conditions": [
         {
           "type": "repository",
@@ -1097,6 +1118,7 @@
       "author": "dkl_admin",
       "status": "active",
       "type": "differential-revision",
+      "condition_mode": "all",
       "conditions": [
         {
           "type": "repository",
@@ -1148,6 +1170,7 @@
       "author": "dkl_admin",
       "status": "active",
       "type": "differential-revision",
+      "condition_mode": "all",
       "conditions": [
         {
           "type": "repository",
@@ -1192,6 +1215,7 @@
       "author": "dkl_admin",
       "status": "active",
       "type": "differential-revision",
+      "condition_mode": "all",
       "conditions": [
         {
           "type": "repository",
@@ -1236,6 +1260,7 @@
       "author": "dkl_admin",
       "status": "active",
       "type": "differential-revision",
+      "condition_mode": "all",
       "conditions": [
         {
           "type": "repository",
@@ -1280,6 +1305,7 @@
       "author": "dkl_admin",
       "status": "active",
       "type": "differential-revision",
+      "condition_mode": "all",
       "conditions": [
         {
           "type": "repository",
@@ -1334,6 +1360,7 @@
       "author": "dkl_admin",
       "status": "active",
       "type": "differential-revision",
+      "condition_mode": "all",
       "conditions": [
         {
           "type": "repository",
@@ -1378,6 +1405,7 @@
       "author": "dkl_admin",
       "status": "active",
       "type": "differential-revision",
+      "condition_mode": "all",
       "conditions": [
         {
           "type": "repository",
@@ -1432,6 +1460,7 @@
       "author": "dkl_admin",
       "status": "active",
       "type": "differential-revision",
+      "condition_mode": "all",
       "conditions": [
         {
           "type": "repository",
@@ -1486,6 +1515,7 @@
       "author": "dkl_admin",
       "status": "active",
       "type": "differential-revision",
+      "condition_mode": "all",
       "conditions": [
         {
           "type": "repository",
@@ -1530,6 +1560,7 @@
       "author": "dkl_admin",
       "status": "active",
       "type": "differential-revision",
+      "condition_mode": "all",
       "conditions": [
         {
           "type": "repository",
@@ -1574,6 +1605,7 @@
       "author": "dkl_admin",
       "status": "active",
       "type": "differential-revision",
+      "condition_mode": "all",
       "conditions": [
         {
           "type": "repository",
@@ -1628,6 +1660,7 @@
       "author": "dkl_admin",
       "status": "active",
       "type": "differential-revision",
+      "condition_mode": "all",
       "conditions": [
         {
           "type": "repository",
@@ -1682,6 +1715,7 @@
       "author": "dkl_admin",
       "status": "active",
       "type": "differential-revision",
+      "condition_mode": "all",
       "conditions": [
         {
           "type": "repository",
@@ -1726,6 +1760,7 @@
       "author": "dkl_admin",
       "status": "active",
       "type": "differential-revision",
+      "condition_mode": "all",
       "conditions": [
         {
           "type": "differential-revision-status",
@@ -1770,6 +1805,7 @@
       "author": "dkl_admin",
       "status": "active",
       "type": "differential-revision",
+      "condition_mode": "all",
       "conditions": [
         {
           "type": "repository",
@@ -1814,6 +1850,7 @@
       "author": "dkl_admin",
       "status": "active",
       "type": "differential-revision",
+      "condition_mode": "all",
       "conditions": [
         {
           "type": "repository",
@@ -1858,6 +1895,7 @@
       "author": "dkl_admin",
       "status": "active",
       "type": "differential-revision",
+      "condition_mode": "all",
       "conditions": [
         {
           "type": "repository",
@@ -1908,6 +1946,7 @@
       "author": "dkl_admin",
       "status": "active",
       "type": "differential-revision",
+      "condition_mode": "all",
       "conditions": [
         {
           "type": "repository",
@@ -1957,6 +1996,7 @@
       "author": "dkl_admin",
       "status": "active",
       "type": "differential-revision",
+      "condition_mode": "all",
       "conditions": [
         {
           "type": "repository",
@@ -2006,6 +2046,7 @@
       "author": "dkl_admin",
       "status": "active",
       "type": "differential-revision",
+      "condition_mode": "all",
       "conditions": [
         {
           "type": "repository",
@@ -2050,6 +2091,7 @@
       "author": "dkl_admin",
       "status": "active",
       "type": "differential-revision",
+      "condition_mode": "all",
       "conditions": [
         {
           "type": "repository",
@@ -2101,6 +2143,7 @@
       "author": "dkl_admin",
       "status": "active",
       "type": "differential-revision",
+      "condition_mode": "all",
       "conditions": [
         {
           "type": "repository",
@@ -2145,6 +2188,7 @@
       "author": "dkl_admin",
       "status": "active",
       "type": "differential-revision",
+      "condition_mode": "all",
       "conditions": [
         {
           "type": "repository",
@@ -2188,6 +2232,7 @@
       "author": "dkl_admin",
       "status": "active",
       "type": "differential-revision",
+      "condition_mode": "all",
       "conditions": [
         {
           "type": "repository",
@@ -2242,6 +2287,7 @@
       "author": "dkl_admin",
       "status": "active",
       "type": "differential-revision",
+      "condition_mode": "all",
       "conditions": [
         {
           "type": "repository",
@@ -2293,6 +2339,7 @@
       "author": "dkl_admin",
       "status": "active",
       "type": "differential-revision",
+      "condition_mode": "all",
       "conditions": [
         {
           "type": "differential-project-tags-added",
@@ -2325,6 +2372,7 @@
       "author": "dkl_admin",
       "status": "active",
       "type": "differential-revision",
+      "condition_mode": "all",
       "conditions": [
         {
           "type": "repository",
@@ -2338,7 +2386,7 @@
           "type": "herald-rule",
           "operator": "matches",
           "value": [
-            "Blocked by thunderbird-security-reviewers (affected files)"
+            "H448"
           ]
         },
         {
@@ -2371,6 +2419,7 @@
       "author": "dkl_admin",
       "status": "active",
       "type": "differential-revision",
+      "condition_mode": "all",
       "conditions": [
         {
           "type": "differential-revision-status",
@@ -2424,6 +2473,7 @@
       "author": "dkl_admin",
       "status": "active",
       "type": "differential-revision",
+      "condition_mode": "all",
       "conditions": [
         {
           "type": "repository",
@@ -2473,6 +2523,7 @@
       "author": "dkl_admin",
       "status": "active",
       "type": "differential-revision",
+      "condition_mode": "all",
       "conditions": [
         {
           "type": "repository",
@@ -2496,7 +2547,7 @@
           "type": "herald-rule",
           "operator": "matches",
           "value": [
-            "Blocked by thunderbird-data-reviewers (OR conditions)"
+            "H463"
           ]
         },
         {
@@ -2530,6 +2581,7 @@
       "author": "dkl_admin",
       "status": "active",
       "type": "differential-revision",
+      "condition_mode": "all",
       "conditions": [
         {
           "type": "repository",
@@ -2574,6 +2626,7 @@
       "author": "dkl_admin",
       "status": "active",
       "type": "differential-revision",
+      "condition_mode": "all",
       "conditions": [
         {
           "type": "repository",
@@ -2618,6 +2671,7 @@
       "author": "dkl_admin",
       "status": "active",
       "type": "differential-revision",
+      "condition_mode": "all",
       "conditions": [
         {
           "type": "repository",
@@ -2662,6 +2716,7 @@
       "author": "dkl_admin",
       "status": "active",
       "type": "differential-revision",
+      "condition_mode": "all",
       "conditions": [
         {
           "type": "repository",
@@ -2706,6 +2761,7 @@
       "author": "dkl_admin",
       "status": "active",
       "type": "differential-revision",
+      "condition_mode": "all",
       "conditions": [
         {
           "type": "repository",
@@ -2750,6 +2806,7 @@
       "author": "dkl_admin",
       "status": "active",
       "type": "differential-revision",
+      "condition_mode": "all",
       "conditions": [
         {
           "type": "repository",
@@ -2794,6 +2851,7 @@
       "author": "dkl_admin",
       "status": "active",
       "type": "differential-revision",
+      "condition_mode": "all",
       "conditions": [
         {
           "type": "differential-revision-status",
@@ -2816,7 +2874,7 @@
           "type": "herald-rule",
           "operator": "matches",
           "value": [
-            "Blocked by android-addons-reviewers (files only)"
+            "H484"
           ]
         },
         {
@@ -2846,6 +2904,7 @@
       "author": "dkl_admin",
       "status": "active",
       "type": "differential-revision",
+      "condition_mode": "all",
       "conditions": [
         {
           "type": "repository",
@@ -2896,6 +2955,7 @@
       "author": "dkl_admin",
       "status": "active",
       "type": "differential-revision",
+      "condition_mode": "all",
       "conditions": [
         {
           "type": "repository",
@@ -2939,6 +2999,7 @@
       "author": "dkl_admin",
       "status": "active",
       "type": "differential-revision",
+      "condition_mode": "all",
       "conditions": [
         {
           "type": "differential-revision-status",
@@ -2983,6 +3044,7 @@
       "author": "dkl_admin",
       "status": "active",
       "type": "differential-revision",
+      "condition_mode": "all",
       "conditions": [
         {
           "type": "repository",
@@ -3026,6 +3088,7 @@
       "author": "dkl_admin",
       "status": "active",
       "type": "differential-revision",
+      "condition_mode": "all",
       "conditions": [
         {
           "type": "repository",
@@ -3069,6 +3132,7 @@
       "author": "dkl_admin",
       "status": "active",
       "type": "differential-revision",
+      "condition_mode": "all",
       "conditions": [
         {
           "type": "repository",
@@ -3112,6 +3176,7 @@
       "author": "dkl_admin",
       "status": "active",
       "type": "differential-revision",
+      "condition_mode": "all",
       "conditions": [
         {
           "type": "repository",
@@ -3155,6 +3220,7 @@
       "author": "dkl_admin",
       "status": "active",
       "type": "differential-revision",
+      "condition_mode": "all",
       "conditions": [
         {
           "type": "repository",
@@ -3198,6 +3264,7 @@
       "author": "dkl_admin",
       "status": "active",
       "type": "differential-revision",
+      "condition_mode": "all",
       "conditions": [
         {
           "type": "repository",
@@ -3241,6 +3308,7 @@
       "author": "dkl_admin",
       "status": "active",
       "type": "differential-revision",
+      "condition_mode": "all",
       "conditions": [
         {
           "type": "differential-revision-status",
@@ -3284,6 +3352,7 @@
       "author": "dkl_admin",
       "status": "active",
       "type": "differential-revision",
+      "condition_mode": "all",
       "conditions": [
         {
           "type": "repository",
@@ -3328,6 +3397,7 @@
       "author": "unknown",
       "status": "active",
       "type": "differential-revision",
+      "condition_mode": "all",
       "conditions": [
         {
           "type": "differential-title",
@@ -3369,6 +3439,7 @@
       "author": "dkl_admin",
       "status": "active",
       "type": "differential-revision",
+      "condition_mode": "all",
       "conditions": [
         {
           "type": "differential-affected-files",
@@ -3416,6 +3487,7 @@
       "author": "dkl_admin",
       "status": "active",
       "type": "differential-revision",
+      "condition_mode": "all",
       "conditions": [
         {
           "type": "differential-affected-files",
@@ -3460,6 +3532,7 @@
       "author": "dkl_admin",
       "status": "active",
       "type": "differential-revision",
+      "condition_mode": "all",
       "conditions": [
         {
           "type": "differential-affected-files",
@@ -3510,6 +3583,7 @@
       "author": "dkl_admin",
       "status": "active",
       "type": "differential-revision",
+      "condition_mode": "all",
       "conditions": [
         {
           "type": "repository",
@@ -3557,6 +3631,7 @@
       "author": "dkl_admin",
       "status": "active",
       "type": "differential-revision",
+      "condition_mode": "all",
       "conditions": [
         {
           "type": "differential-revision-status",
@@ -3611,6 +3686,7 @@
       "author": "dkl_admin",
       "status": "active",
       "type": "differential-revision",
+      "condition_mode": "all",
       "conditions": [
         {
           "type": "repository",
@@ -3665,6 +3741,7 @@
       "author": "dkl_admin",
       "status": "active",
       "type": "differential-revision",
+      "condition_mode": "all",
       "conditions": [
         {
           "type": "repository",
@@ -3719,6 +3796,7 @@
       "author": "dkl_admin",
       "status": "active",
       "type": "differential-revision",
+      "condition_mode": "all",
       "conditions": [
         {
           "type": "differential-revision-status",
@@ -3772,6 +3850,7 @@
       "author": "dkl_admin",
       "status": "active",
       "type": "differential-revision",
+      "condition_mode": "all",
       "conditions": [
         {
           "type": "repository",
@@ -3816,6 +3895,7 @@
       "author": "dkl_admin",
       "status": "active",
       "type": "differential-revision",
+      "condition_mode": "all",
       "conditions": [
         {
           "type": "repository",
@@ -3860,6 +3940,7 @@
       "author": "dkl_admin",
       "status": "active",
       "type": "differential-revision",
+      "condition_mode": "all",
       "conditions": [
         {
           "type": "repository",
@@ -3904,6 +3985,7 @@
       "author": "dkl_admin",
       "status": "active",
       "type": "differential-revision",
+      "condition_mode": "all",
       "conditions": [
         {
           "type": "repository",
@@ -3947,6 +4029,7 @@
       "author": "dkl_admin",
       "status": "active",
       "type": "differential-revision",
+      "condition_mode": "all",
       "conditions": [
         {
           "type": "repository",
@@ -3990,6 +4073,7 @@
       "author": "dkl_admin",
       "status": "active",
       "type": "differential-revision",
+      "condition_mode": "all",
       "conditions": [
         {
           "type": "repository",
@@ -4033,6 +4117,7 @@
       "author": "dkl_admin",
       "status": "active",
       "type": "differential-revision",
+      "condition_mode": "all",
       "conditions": [
         {
           "type": "repository",
@@ -4076,6 +4161,7 @@
       "author": "dkl_admin",
       "status": "active",
       "type": "differential-revision",
+      "condition_mode": "all",
       "conditions": [
         {
           "type": "repository",
@@ -4119,6 +4205,7 @@
       "author": "dkl_admin",
       "status": "active",
       "type": "differential-revision",
+      "condition_mode": "all",
       "conditions": [
         {
           "type": "repository",
@@ -4162,6 +4249,7 @@
       "author": "sheehan_admin",
       "status": "active",
       "type": "differential-revision",
+      "condition_mode": "all",
       "conditions": [
         {
           "type": "repository",
@@ -4205,6 +4293,7 @@
       "author": "dkl_admin",
       "status": "active",
       "type": "differential-revision",
+      "condition_mode": "all",
       "conditions": [
         {
           "type": "repository",
@@ -4258,6 +4347,7 @@
       "author": "dkl_admin",
       "status": "active",
       "type": "differential-revision",
+      "condition_mode": "all",
       "conditions": [
         {
           "type": "repository",
@@ -4301,6 +4391,7 @@
       "author": "dkl_admin",
       "status": "active",
       "type": "differential-revision",
+      "condition_mode": "all",
       "conditions": [
         {
           "type": "repository",
@@ -4344,6 +4435,7 @@
       "author": "sheehan_admin",
       "status": "active",
       "type": "differential-revision",
+      "condition_mode": "all",
       "conditions": [
         {
           "type": "unknown",
@@ -4387,6 +4479,7 @@
       "author": "shtrom_admin",
       "status": "active",
       "type": "differential-revision",
+      "condition_mode": "all",
       "conditions": [
         {
           "type": "repository",
@@ -4430,6 +4523,7 @@
       "author": "dkl_admin",
       "status": "active",
       "type": "differential-revision",
+      "condition_mode": "all",
       "conditions": [
         {
           "type": "differential-affected-files",
@@ -4472,6 +4566,7 @@
       "author": "shtrom_admin",
       "status": "active",
       "type": "differential-revision",
+      "condition_mode": "all",
       "conditions": [
         {
           "type": "differential-affected-files",
@@ -4503,6 +4598,7 @@
       "author": "dkl_admin",
       "status": "active",
       "type": "differential-revision",
+      "condition_mode": "all",
       "conditions": [
         {
           "type": "repository",
@@ -4546,6 +4642,7 @@
       "author": "ohensmancrook_admin",
       "status": "active",
       "type": "differential-revision",
+      "condition_mode": "all",
       "conditions": [
         {
           "type": "repository",
@@ -4581,6 +4678,7 @@
       "author": "dkl_admin",
       "status": "active",
       "type": "differential-revision",
+      "condition_mode": "all",
       "conditions": [
         {
           "type": "repository",
@@ -4624,6 +4722,7 @@
       "author": "shtrom_admin",
       "status": "active",
       "type": "differential-revision",
+      "condition_mode": "all",
       "conditions": [
         {
           "type": "differential-affected-files",
@@ -4667,6 +4766,7 @@
       "author": "shtrom_admin",
       "status": "active",
       "type": "differential-revision",
+      "condition_mode": "all",
       "conditions": [
         {
           "type": "differential-revision-status",
@@ -4710,6 +4810,7 @@
       "author": "dkl_admin",
       "status": "active",
       "type": "differential-revision",
+      "condition_mode": "all",
       "conditions": [
         {
           "type": "repository",
@@ -4753,6 +4854,7 @@
       "author": "shtrom_admin",
       "status": "active",
       "type": "differential-revision",
+      "condition_mode": "all",
       "conditions": [
         {
           "type": "repository",
@@ -4796,6 +4898,7 @@
       "author": "dkl_admin",
       "status": "active",
       "type": "differential-revision",
+      "condition_mode": "all",
       "conditions": [
         {
           "type": "repository",
@@ -4839,6 +4942,7 @@
       "author": "dkl_admin",
       "status": "active",
       "type": "differential-revision",
+      "condition_mode": "all",
       "conditions": [
         {
           "type": "repository",
@@ -4882,6 +4986,7 @@
       "author": "dkl_admin",
       "status": "active",
       "type": "differential-revision",
+      "condition_mode": "all",
       "conditions": [
         {
           "type": "repository",
@@ -4925,6 +5030,7 @@
       "author": "shtrom_admin",
       "status": "active",
       "type": "differential-revision",
+      "condition_mode": "all",
       "conditions": [
         {
           "type": "repository",
@@ -4970,6 +5076,7 @@
       "author": "shtrom_admin",
       "status": "active",
       "type": "differential-revision",
+      "condition_mode": "all",
       "conditions": [
         {
           "type": "repository",
@@ -5006,6 +5113,7 @@
       "author": "shtrom_admin",
       "status": "active",
       "type": "differential-revision",
+      "condition_mode": "all",
       "conditions": [
         {
           "type": "repository",
@@ -5049,6 +5157,7 @@
       "author": "ohensmancrook_admin",
       "status": "active",
       "type": "differential-revision",
+      "condition_mode": "all",
       "conditions": [
         {
           "type": "repository",
@@ -5092,6 +5201,7 @@
       "author": "ohensmancrook_admin",
       "status": "active",
       "type": "differential-revision",
+      "condition_mode": "all",
       "conditions": [
         {
           "type": "repository",
@@ -5135,6 +5245,7 @@
       "author": "ohensmancrook_admin",
       "status": "active",
       "type": "differential-revision",
+      "condition_mode": "all",
       "conditions": [
         {
           "type": "repository",
@@ -5178,6 +5289,7 @@
       "author": "ohensmancrook_admin",
       "status": "active",
       "type": "differential-revision",
+      "condition_mode": "all",
       "conditions": [
         {
           "type": "repository",
@@ -5221,6 +5333,7 @@
       "author": "ohensmancrook_admin",
       "status": "active",
       "type": "differential-revision",
+      "condition_mode": "all",
       "conditions": [
         {
           "type": "repository",
@@ -5264,6 +5377,7 @@
       "author": "ohensmancrook_admin",
       "status": "active",
       "type": "differential-revision",
+      "condition_mode": "all",
       "conditions": [
         {
           "type": "repository",
@@ -5307,6 +5421,7 @@
       "author": "ohensmancrook_admin",
       "status": "active",
       "type": "differential-revision",
+      "condition_mode": "all",
       "conditions": [
         {
           "type": "repository",
@@ -5350,6 +5465,7 @@
       "author": "ohensmancrook_admin",
       "status": "active",
       "type": "differential-revision",
+      "condition_mode": "all",
       "conditions": [
         {
           "type": "repository",
@@ -5393,6 +5509,7 @@
       "author": "ohensmancrook_admin",
       "status": "active",
       "type": "differential-revision",
+      "condition_mode": "all",
       "conditions": [
         {
           "type": "repository",
@@ -5436,6 +5553,7 @@
       "author": "ohensmancrook_admin",
       "status": "active",
       "type": "differential-revision",
+      "condition_mode": "all",
       "conditions": [
         {
           "type": "repository",
@@ -5479,6 +5597,7 @@
       "author": "shtrom_admin",
       "status": "active",
       "type": "differential-revision",
+      "condition_mode": "all",
       "conditions": [
         {
           "type": "differential-project-tags",
@@ -5505,6 +5624,829 @@
               "is_group": true
             }
           ]
+        }
+      ]
+    },
+    {
+      "id": "H28",
+      "name": "Add Secure Revision Project Tag",
+      "author": "unknown",
+      "status": "active",
+      "type": "differential-revision",
+      "condition_mode": "all",
+      "conditions": [
+        {
+          "type": "differential-is-new",
+          "operator": "is",
+          "value": true
+        }
+      ],
+      "actions": [
+        {
+          "type": "add-projects",
+          "targets": [
+            "secure-revision"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "H29",
+      "name": "Secure Mail",
+      "author": "unknown",
+      "status": "active",
+      "type": "differential-revision",
+      "condition_mode": "any",
+      "conditions": [
+        {
+          "type": "differential-project-tags",
+          "operator": "include-any-of",
+          "value": [
+            "secure-revision"
+          ]
+        },
+        {
+          "type": "herald-rule",
+          "operator": "matches",
+          "value": [
+            "H28"
+          ]
+        }
+      ],
+      "actions": [
+        {
+          "type": "require-secure-mail",
+          "targets": []
+        }
+      ]
+    },
+    {
+      "id": "H34",
+      "name": "Wait Until Bugzilla Updates Revision",
+      "author": "unknown",
+      "status": "active",
+      "type": "differential-revision",
+      "condition_mode": "all",
+      "conditions": [
+        {
+          "type": "differential-is-new",
+          "operator": "is",
+          "value": true
+        }
+      ],
+      "actions": [
+        {
+          "type": "run-build-plan",
+          "targets": []
+        }
+      ]
+    },
+    {
+      "id": "H130",
+      "name": "Notify Code Review Bot",
+      "author": "dkl_admin",
+      "status": "active",
+      "type": "differential-revision",
+      "condition_mode": "all",
+      "conditions": [
+        {
+          "type": "repository",
+          "operator": "is-any-of",
+          "value": [
+            "nss",
+            "ci-admin",
+            "ci-configuration",
+            "firefox-autoland",
+            "firefox-beta",
+            "firefox-release",
+            "firefox-esr115",
+            "thunderbird-desktop-main"
+          ]
+        },
+        {
+          "type": "unknown",
+          "operator": "unknown",
+          "value": "Author's projects include all ofRestricted Project"
+        }
+      ],
+      "actions": [
+        {
+          "type": "run-build-plan",
+          "targets": []
+        }
+      ]
+    },
+    {
+      "id": "H269",
+      "name": "testing policy require testing-* tag",
+      "author": "zeid_admin",
+      "status": "active",
+      "type": "differential-revision",
+      "condition_mode": "all",
+      "conditions": [
+        {
+          "type": "repository-projects",
+          "operator": "include-all-of",
+          "value": [
+            "testing-policy"
+          ]
+        },
+        {
+          "type": "differential-revision-status",
+          "operator": "is-any-of",
+          "value": [
+            "Accepted"
+          ]
+        },
+        {
+          "type": "differential-project-tags",
+          "operator": "include-none-of",
+          "value": [
+            "testing-approved",
+            "(Please comment explaining where the tests are)",
+            "(Please leave a comment explaining why)",
+            "(Only changes ui styling, images, or localized strings)",
+            "(Doesn't change behavior for users)",
+            "needs-testing-tag"
+          ]
+        }
+      ],
+      "actions": [
+        {
+          "type": "add-comment",
+          "targets": [
+            "This revision requires a [[https://firefox-source-docs.mozilla.org/testing/testing-policy/ | Testing Policy]] Project Tag to be set before landing. Please apply one of `testing-approved`, `testing-exception-unchanged`, `testing-exception-ui`, `testing-exception-elsewhere`, `testing-exception-other`."
+          ]
+        },
+        {
+          "type": "add-projects",
+          "targets": [
+            "needs-testing-tag"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "H270",
+      "name": "testing policy remove needs-testing-tag",
+      "author": "zeid_admin",
+      "status": "active",
+      "type": "differential-revision",
+      "condition_mode": "all",
+      "conditions": [
+        {
+          "type": "differential-project-tags",
+          "operator": "include-all-of",
+          "value": [
+            "needs-testing-tag"
+          ]
+        },
+        {
+          "type": "differential-project-tags-added",
+          "operator": "include-any-of",
+          "value": [
+            "testing-approved",
+            "(Please comment explaining where the tests are)",
+            "(Please leave a comment explaining why)",
+            "(Only changes ui styling, images, or localized strings)",
+            "(Doesn't change behavior for users)"
+          ]
+        }
+      ],
+      "actions": [
+        {
+          "type": "remove-projects",
+          "targets": [
+            "needs-testing-tag"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "H354",
+      "name": "mots modifications (interim)",
+      "author": "zeid_admin",
+      "status": "active",
+      "type": "differential-revision",
+      "condition_mode": "any",
+      "conditions": [
+        {
+          "type": "differential-affected-files",
+          "operator": "contains",
+          "value": "mots.yaml"
+        },
+        {
+          "type": "differential-affected-files",
+          "operator": "contains",
+          "value": "docs/mots/index.rst"
+        }
+      ],
+      "actions": [
+        {
+          "type": "add-subscribers",
+          "targets": [
+            "shtrom",
+            "zeid"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "H360",
+      "name": "Create tag testing-exception-unchanged",
+      "author": "dkl_admin",
+      "status": "active",
+      "type": "differential-revision",
+      "condition_mode": "all",
+      "conditions": [
+        {
+          "type": "differential-revision-status",
+          "operator": "is-not-any-of",
+          "value": [
+            "Closed",
+            "Abandoned",
+            "Draft",
+            "Changes Planned"
+          ]
+        },
+        {
+          "type": "repository",
+          "operator": "is-any-of",
+          "value": [
+            "mozilla-central",
+            "firefox-autoland"
+          ]
+        },
+        {
+          "type": "differential-affected-files",
+          "operator": "matches-regexp",
+          "value": "^/?mots.yml"
+        }
+      ],
+      "actions": [
+        {
+          "type": "add-projects",
+          "targets": [
+            "(Doesn't change behavior for users)"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "H380",
+      "name": "Credential Management QA Subscribers",
+      "author": "dkl_admin",
+      "status": "active",
+      "type": "differential-revision",
+      "condition_mode": "any",
+      "conditions": [
+        {
+          "type": "differential-affected-files",
+          "operator": "matches-regexp",
+          "value": "^/?toolkit/components/(formautofill|passwordmgr|satchel)"
+        },
+        {
+          "type": "differential-affected-files",
+          "operator": "matches-regexp",
+          "value": "^/?browser/(components/aboutlogins|extensions/formautofill)"
+        }
+      ],
+      "actions": [
+        {
+          "type": "add-subscribers",
+          "targets": [
+            "credential-management-qa"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "H412",
+      "name": "mots modification without mots clean",
+      "author": "zeid_admin",
+      "status": "active",
+      "type": "differential-revision",
+      "condition_mode": "all",
+      "conditions": [
+        {
+          "type": "differential-affected-files",
+          "operator": "contains",
+          "value": "mots.yaml"
+        },
+        {
+          "type": "differential-file-content",
+          "operator": "does-not-contain",
+          "value": "config:"
+        }
+      ],
+      "actions": [
+        {
+          "type": "add-comment",
+          "targets": [
+            "Please ensure that `mots clean` is run before this patch lands. See https://mots.readthedocs.io/en/latest/#cleaning-mots-yaml for more information."
+          ]
+        }
+      ]
+    },
+    {
+      "id": "H414",
+      "name": "Watched by wpt-webdriver-watchers group",
+      "author": "dkl_admin",
+      "status": "active",
+      "type": "differential-revision",
+      "condition_mode": "all",
+      "conditions": [
+        {
+          "type": "repository",
+          "operator": "is-any-of",
+          "value": [
+            "mozilla-central",
+            "firefox-autoland"
+          ]
+        },
+        {
+          "type": "differential-affected-files",
+          "operator": "matches-regexp",
+          "value": "/?testing/web-platform/tests/(tools/webdriver|webdriver/tests)/"
+        }
+      ],
+      "actions": [
+        {
+          "type": "add-subscribers",
+          "targets": [
+            "wpt-webdriver-watchers"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "H431",
+      "name": "Comment for perftest-reviewers",
+      "author": "dkl_admin",
+      "status": "active",
+      "type": "differential-revision",
+      "condition_mode": "all",
+      "conditions": [
+        {
+          "type": "differential-reviewers",
+          "operator": "include-any-of",
+          "value": [
+            "perftest-reviewers"
+          ]
+        }
+      ],
+      "actions": [
+        {
+          "type": "add-comment",
+          "targets": [
+            "This patch changes Performance Testing code. To speed up review, please include the following in the revision summary, or say why an item does not apply:"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "H436",
+      "name": "Add needs-data-classification tag and comment",
+      "author": "dkl_admin",
+      "status": "active",
+      "type": "differential-revision",
+      "condition_mode": "all",
+      "conditions": [
+        {
+          "type": "repository",
+          "operator": "is-any-of",
+          "value": [
+            "mozilla-central",
+            "firefox-autoland"
+          ]
+        },
+        {
+          "type": "differential-project-tags",
+          "operator": "include-none-of",
+          "value": [
+            "data-classification-unnecessary"
+          ]
+        },
+        {
+          "type": "differential-affected-files",
+          "operator": "matches-regexp",
+          "value": ".*/.*metrics.*.yaml|.*/pings.yaml|toolkit/components/telemetry/Histograms.json|toolkit/components/telemetry/Scalars.yaml|toolkit/components/telemetry/Events.yaml|toolkit/components/telemetry/app/TelemetryEnvironment.sys.mjs|dom/base/UseCounters.conf|toolkit/crashreporter/CrashAnnotations.yaml"
+        },
+        {
+          "type": "differential-revision-status",
+          "operator": "is-not-any-of",
+          "value": [
+            "Closed",
+            "Abandoned",
+            "Draft",
+            "Changes Planned"
+          ]
+        }
+      ],
+      "actions": [
+        {
+          "type": "add-projects",
+          "targets": []
+        },
+        {
+          "type": "add-comment",
+          "targets": [
+            "This revision changes [how Firefox collects data](https://wiki.mozilla.org/Data_Collection), so it needs a #data-classification tag."
+          ]
+        }
+      ]
+    },
+    {
+      "id": "H446",
+      "name": "Detect when Firefox build system updates",
+      "author": "dkl_admin",
+      "status": "active",
+      "type": "differential-revision",
+      "condition_mode": "any",
+      "conditions": [
+        {
+          "type": "differential-affected-files",
+          "operator": "matches-regexp",
+          "value": "^/taskcluster/kinds/.*\\.yml$"
+        },
+        {
+          "type": "differential-affected-files",
+          "operator": "matches-regexp",
+          "value": "^\\.(taskcluster|cron)\\.yml$"
+        },
+        {
+          "type": "differential-affected-files",
+          "operator": "matches-regexp",
+          "value": "^/browser/config/mozconfigs/.*$"
+        },
+        {
+          "type": "differential-affected-files",
+          "operator": "matches-regexp",
+          "value": "^/tools/lint/.*$"
+        }
+      ],
+      "actions": []
+    },
+    {
+      "id": "H448",
+      "name": "Blocked by thunderbird-security-reviewers (affected files)",
+      "author": "dkl_admin",
+      "status": "active",
+      "type": "differential-revision",
+      "condition_mode": "any",
+      "conditions": [
+        {
+          "type": "differential-affected-files",
+          "operator": "contains",
+          "value": "mail/extensions/openpgp"
+        },
+        {
+          "type": "differential-affected-files",
+          "operator": "contains",
+          "value": "mailnews/extensions/smime"
+        },
+        {
+          "type": "differential-affected-files",
+          "operator": "contains",
+          "value": "mail/extensions/am-e2e"
+        },
+        {
+          "type": "differential-affected-files",
+          "operator": "contains",
+          "value": "mail/locales/en-US/messenger/openpgp"
+        },
+        {
+          "type": "differential-affected-files",
+          "operator": "contains",
+          "value": "mail/themes/shared/openpgp"
+        },
+        {
+          "type": "differential-affected-files",
+          "operator": "contains",
+          "value": "mail/test/browser/openpgp"
+        },
+        {
+          "type": "differential-affected-files",
+          "operator": "contains",
+          "value": "third_party/rnp"
+        }
+      ],
+      "actions": []
+    },
+    {
+      "id": "H452",
+      "name": "Blocked by GeckoView Reviewers (Affected Files)",
+      "author": "dkl_admin",
+      "status": "active",
+      "type": "differential-revision",
+      "condition_mode": "any",
+      "conditions": [
+        {
+          "type": "differential-affected-files",
+          "operator": "contains",
+          "value": "widget/android"
+        },
+        {
+          "type": "differential-affected-files",
+          "operator": "contains",
+          "value": "mobile/ios"
+        },
+        {
+          "type": "differential-affected-files",
+          "operator": "contains",
+          "value": "mobile/shared"
+        },
+        {
+          "type": "differential-affected-files",
+          "operator": "contains",
+          "value": "hal/android"
+        },
+        {
+          "type": "differential-affected-files",
+          "operator": "matches-regexp",
+          "value": "/?mobile/android/(?!android-components|fenix|focus)"
+        }
+      ],
+      "actions": []
+    },
+    {
+      "id": "H463",
+      "name": "Blocked by thunderbird-data-reviewers (OR conditions)",
+      "author": "dkl_admin",
+      "status": "active",
+      "type": "differential-revision",
+      "condition_mode": "any",
+      "conditions": [
+        {
+          "type": "unknown",
+          "operator": "unknown",
+          "value": "Revision summary matches regexp /(glean|telemetry)/"
+        },
+        {
+          "type": "unknown",
+          "operator": "unknown",
+          "value": "Revision title matches regexp /(glean|telemetry)/"
+        },
+        {
+          "type": "differential-affected-files",
+          "operator": "contains",
+          "value": "metrics.yaml"
+        }
+      ],
+      "actions": []
+    },
+    {
+      "id": "H479",
+      "name": "Trigger code review bot upon changes on revisions",
+      "author": "bastien",
+      "status": "active",
+      "type": "differential-revision",
+      "condition_mode": "all",
+      "conditions": [
+        {
+          "type": "differential-author",
+          "operator": "is-any-of",
+          "value": [
+            "bastien",
+            "aryx"
+          ]
+        },
+        {
+          "type": "repository",
+          "operator": "is-any-of",
+          "value": [
+            "mozilla-central",
+            "firefox-autoland"
+          ]
+        }
+      ],
+      "actions": [
+        {
+          "type": "run-build-plan",
+          "targets": []
+        }
+      ]
+    },
+    {
+      "id": "H484",
+      "name": "Blocked by android-addons-reviewers (files only)",
+      "author": "dkl_admin",
+      "status": "active",
+      "type": "differential-revision",
+      "condition_mode": "any",
+      "conditions": [
+        {
+          "type": "differential-affected-files",
+          "operator": "matches-regexp",
+          "value": "/?mobile/android/fenix/app/src/[^/]+/java/org/mozilla/fenix/(addons|extensions)/"
+        },
+        {
+          "type": "differential-affected-files",
+          "operator": "matches-regexp",
+          "value": "/?mobile/android/android-components/components/browser/(engine-gecko|state)/src/[^/]+/java/mozilla/components/browser/(engine/gecko/webextension|state/state/extension)/"
+        },
+        {
+          "type": "differential-affected-files",
+          "operator": "matches-regexp",
+          "value": "/?mobile/android/android-components/components/(feature/addons|support/webextensions)/"
+        },
+        {
+          "type": "differential-affected-files",
+          "operator": "matches-regexp",
+          "value": "/?mobile/android/android-components/samples/browser/src/[^/]+/java/org/mozilla/samples/browser/addons/"
+        }
+      ],
+      "actions": []
+    },
+    {
+      "id": "H497",
+      "name": "Needs review from #layout-reviewers (files only)",
+      "author": "dkl_admin",
+      "status": "active",
+      "type": "differential-revision",
+      "condition_mode": "all",
+      "conditions": [
+        {
+          "type": "differential-affected-files",
+          "operator": "matches-regexp",
+          "value": "/layout/(style|svg)"
+        }
+      ],
+      "actions": []
+    },
+    {
+      "id": "H524",
+      "name": "Comment related to browser/extensions/newtab",
+      "author": "dkl_admin",
+      "status": "active",
+      "type": "differential-revision",
+      "condition_mode": "all",
+      "conditions": [
+        {
+          "type": "repository",
+          "operator": "is-any-of",
+          "value": [
+            "firefox-autoland"
+          ]
+        },
+        {
+          "type": "differential-revision-status",
+          "operator": "is-not-any-of",
+          "value": [
+            "Closed",
+            "Abandoned",
+            "Draft",
+            "Changes Planned"
+          ]
+        },
+        {
+          "type": "differential-affected-files",
+          "operator": "matches-regexp",
+          "value": "/?browser/extensions/newtab"
+        },
+        {
+          "type": "herald-rule",
+          "operator": "matches",
+          "value": [
+            "H527"
+          ]
+        }
+      ],
+      "actions": [
+        {
+          "type": "add-comment",
+          "targets": [
+            "This revision makes changes to files both inside `browser/extensions/newtab` and in files outside of it. The New Tab page for Firefox Desktop supports [train-hopping](https://firefox-source-docs.mozilla.org/browser/extensions/newtab/docs/v2-system-addon/train_hopping.html) — a mechanism that allows New Tab code to be deployed to Beta and Release channels independently of the standard release train. Cross-layer changes can break train-hop compatibility, which may block New Tab deployments until fixes reach Release through normal channels."
+          ]
+        }
+      ]
+    },
+    {
+      "id": "H527",
+      "name": "Comment related to browser/extensions/newtab #2",
+      "author": "dkl_admin",
+      "status": "active",
+      "type": "differential-revision",
+      "condition_mode": "all",
+      "conditions": [
+        {
+          "type": "differential-affected-files",
+          "operator": "matches-regexp",
+          "value": "(?!/?browser/extensions/newtab).+$"
+        }
+      ],
+      "actions": []
+    },
+    {
+      "id": "H535",
+      "name": "Mentioning Hackbot",
+      "author": "suhaib",
+      "status": "active",
+      "type": "differential-revision",
+      "condition_mode": "all",
+      "conditions": [
+        {
+          "type": "unknown",
+          "operator": "unknown",
+          "value": "Comment content contains @hackbot"
+        }
+      ],
+      "actions": [
+        {
+          "type": "unknown",
+          "targets": [
+            "Call webhooks:Restricted Webhook."
+          ]
+        }
+      ]
+    },
+    {
+      "id": "H557",
+      "name": "Notify Code Review Bot (BuildTest)",
+      "author": "zeid_admin",
+      "status": "active",
+      "type": "differential-revision",
+      "condition_mode": "all",
+      "conditions": [
+        {
+          "type": "repository",
+          "operator": "is-any-of",
+          "value": [
+            "firefox-autoland",
+            "firefox-beta",
+            "firefox-release"
+          ]
+        },
+        {
+          "type": "unknown",
+          "operator": "unknown",
+          "value": "Author's projects include all ofRestricted Project"
+        }
+      ],
+      "actions": [
+        {
+          "type": "run-build-plan",
+          "targets": []
+        }
+      ]
+    },
+    {
+      "id": "H562",
+      "name": "Automated AI review",
+      "author": "sheehan_admin",
+      "status": "active",
+      "type": "differential-revision",
+      "condition_mode": "all",
+      "conditions": [
+        {
+          "type": "unknown",
+          "operator": "unknown",
+          "value": "Project tags removed include any ofsecure-revision"
+        },
+        {
+          "type": "differential-revision-status",
+          "operator": "is-not-any-of",
+          "value": [
+            "Closed",
+            "Abandoned"
+          ]
+        }
+      ],
+      "actions": [
+        {
+          "type": "unknown",
+          "targets": [
+            "Request AI review."
+          ]
+        }
+      ]
+    },
+    {
+      "id": "H565",
+      "name": "Request reviewer assignment",
+      "author": "shtrom_admin",
+      "status": "active",
+      "type": "differential-revision",
+      "condition_mode": "all",
+      "conditions": [
+        {
+          "type": "unknown",
+          "operator": "unknown",
+          "value": "Repository projects include any ofreviewer-selector"
+        },
+        {
+          "type": "differential-revision-status",
+          "operator": "is-not-any-of",
+          "value": [
+            "Closed",
+            "Abandoned"
+          ]
+        }
+      ],
+      "actions": [
+        {
+          "type": "run-build-plan",
+          "targets": []
         }
       ]
     }
@@ -7253,6 +8195,10 @@
       "username": "bakulf",
       "user_id": 515957
     },
+    "bastien": {
+      "username": "La0",
+      "user_id": 101004
+    },
     "bclark": {
       "username": "bclark",
       "user_id": 36398
@@ -8476,6 +9422,7 @@
       "phabricator_username": "dkl_admin",
       "reason": "no_people_directory_cookie",
       "referenced_in": [
+        "H130",
         "H158",
         "H196",
         "H197",
@@ -8499,11 +9446,13 @@
         "H350",
         "H358",
         "H359",
+        "H360",
         "H368",
         "H369",
         "H372",
         "H375",
         "H378",
+        "H380",
         "H382",
         "H384",
         "H385",
@@ -8522,20 +9471,27 @@
         "H409",
         "H411",
         "H413",
+        "H414",
         "H420",
         "H422",
         "H423",
         "H425",
         "H427",
         "H429",
+        "H431",
         "H432",
         "H435",
+        "H436",
         "H438",
         "H439",
         "H441",
+        "H446",
+        "H448",
         "H449",
+        "H452",
         "H453",
         "H458",
+        "H463",
         "H464",
         "H465",
         "H466",
@@ -8543,10 +9499,12 @@
         "H474",
         "H475",
         "H478",
+        "H484",
         "H485",
         "H493",
         "H495",
         "H496",
+        "H497",
         "H498",
         "H499",
         "H503",
@@ -8557,6 +9515,8 @@
         "H511",
         "H522",
         "H523",
+        "H524",
+        "H527",
         "H530",
         "H533",
         "H536",
@@ -8699,7 +9659,8 @@
       "reason": "no_people_directory_cookie",
       "referenced_in": [
         "H540",
-        "H546"
+        "H546",
+        "H562"
       ]
     },
     {
@@ -8711,6 +9672,7 @@
         "H554",
         "H555",
         "H556",
+        "H565",
         "H566",
         "H567",
         "H568",
@@ -8772,7 +9734,10 @@
       "phabricator_username": "unknown",
       "reason": "no_people_directory_cookie",
       "referenced_in": [
-        "H18"
+        "H18",
+        "H28",
+        "H29",
+        "H34"
       ]
     },
     {
@@ -8786,15 +9751,20 @@
       "phabricator_username": "zeid_admin",
       "reason": "no_people_directory_cookie",
       "referenced_in": [
-        "H376"
+        "H269",
+        "H270",
+        "H354",
+        "H376",
+        "H412",
+        "H557"
       ]
     }
   ],
   "metadata": {
-    "extracted_at": "2026-12-14T04:18:21.550190Z",
-    "total_rules": 119,
+    "extracted_at": "2026-12-14T06:31:04.703412Z",
+    "total_rules": 145,
     "total_groups": 130,
-    "total_users_resolved": 342,
+    "total_users_resolved": 343,
     "total_users_unresolved": 36,
     "phabricator_instance": "phabricator.services.mozilla.com",
     "scrape_status": {
