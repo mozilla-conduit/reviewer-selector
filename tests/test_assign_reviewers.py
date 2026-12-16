@@ -1,8 +1,9 @@
 from unittest import mock
 
+import pytest
 from requests.exceptions import HTTPError
 
-from reviewer_selector import GroupReviewer, UserReviewer
+from reviewer_selector import GroupReviewer, Reviewable, UserReviewer
 from reviewer_selector.assign_reviewers import assign_reviewers
 
 
@@ -118,4 +119,37 @@ def test_assign_reviewers_patch_failure(mock_patch: mock.Mock):
     assert (
         "patch: Could not fetch patch data"
         in mock_reviewable.report_error.call_args.args[0]
+    )
+
+
+@mock.patch("reviewer_selector.assign_reviewers.Patch")
+def test_reviewable_permission_error(mock_patch: mock.Mock):
+    mock_reviewable = mock.MagicMock(spec=Reviewable)
+    mock_reviewable.ready_for_review.return_value = True
+    mock_reviewable.reviewers = set()
+    mock_reviewable.add_new_reviewers.side_effect = Reviewable.PermissionError(
+        "No permission to add reviewers"
+    )
+
+    mock_patch_source = mock.MagicMock()
+    mock_patch_source.get_patch_subject.return_value = "patch subject"
+    mock_patch_source.patch = "patch"
+
+    mock_patch.return_value = mock_patch
+    # We abuse as_groups here to make sure it's preserved and flattened.
+    non_blocking_user = UserReviewer("user", blocking=False, as_groups={"subject"})
+    subject_group = GroupReviewer("group-from-subject")
+    mock_patch.get_subject_reviewers.return_value = {subject_group, non_blocking_user}
+
+    mock_patch_source = mock.MagicMock()
+
+    mock_rules = mock.MagicMock()
+
+    with pytest.raises(
+        Reviewable.PermissionError, match="No permission to add reviewers"
+    ):
+        assign_reviewers(mock_reviewable, mock_patch_source, mock_rules)
+
+    assert not mock_reviewable.report_error.called, (
+        "Permission errors should not be reported on the Reviewable"
     )
