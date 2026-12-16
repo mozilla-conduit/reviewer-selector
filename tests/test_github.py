@@ -372,6 +372,7 @@ def test_github_reviewable_add_reviewers_retry(
                 resp = requests.Response()
                 resp.request = request
                 resp.status_code = 422
+                resp.encoding = "utf-8"
                 # Insert a recognisable error response.
                 resp._content = (
                     b"Rejected in test_github_reviewable_add_reviewers_retry"
