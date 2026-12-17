@@ -10,6 +10,7 @@ from reviewer_selector.review import (
     Reviewable,
     Reviewer,
     UserResolver,
+    UserReviewer,
 )
 from reviewer_selector.rules import Rules, RulesErrors
 from reviewer_selector.strategies import Strategy
@@ -57,15 +58,21 @@ def assign_reviewers(
         )
         return set()
 
+    # Author(s) in the base (Phab) namespace.
+    authors = [resolver.invert_name(a) for a in patch_source.authors]
+
     reviewers = Reviewer.flatten(
-        set(patch.get_subject_reviewers()), set(rules.collect_reviewers(patch, repos))
+        set(patch.get_subject_reviewers()),
+        set(rules.collect_reviewers(patch, repos, authors)),
     )
 
     reviewers = rules.populate_groups(reviewers)
 
     if strategy:
         reviewers = strategy.apply(
-            reviewers, resolver.invert_reviewers(reviewable.reviewers)
+            reviewers,
+            resolver.invert_reviewers(reviewable.reviewers),
+            authors,
         )
 
     reviewers = set(resolver.resolve_reviewers(reviewers))

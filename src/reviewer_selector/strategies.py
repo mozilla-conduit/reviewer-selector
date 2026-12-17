@@ -21,7 +21,7 @@ class Strategy(metaclass=ABCMeta):
         self,
         reviewers: Collection[Reviewer],
         existing_reviewers: Collection[Reviewer],
-        excluded_reviewers: Collection[Reviewer] = [],
+        excluded_reviewers_names: Collection[str] = [],
     ) -> set[Reviewer]:
         """Apply the strategy to the supplied reviewers.
 
@@ -130,6 +130,12 @@ class RoundRobinStrategy(Strategy):
                 continue
 
             allowed_members = grp.members - set(excluded_reviewers)
+            if len(allowed_members) < 1:
+                logger.warning(
+                    f"{self.__class__.__name__}: No allowed members for group {grp.name}, leaving as is"
+                )
+                new_reviewers.append(grp)
+                continue
 
             rnd = randrange(0, len(allowed_members))
 
