@@ -3,7 +3,7 @@ import logging
 import re
 import sys
 from abc import ABCMeta, abstractmethod
-from collections.abc import Iterable
+from collections.abc import Collection, Iterable
 from dataclasses import dataclass, field
 from functools import cached_property
 from typing import override
@@ -86,6 +86,11 @@ class PatchSource(metaclass=ABCMeta):
 
     @property
     @abstractmethod
+    def authors(self) -> Collection[str]:
+        """Return author(s) of this patch."""
+
+    @property
+    @abstractmethod
     def subject(self) -> str:
         """Return a subject line for this patch."""
 
@@ -103,11 +108,26 @@ class StdinPatchSource(PatchSource):
 
     @cached_property
     @override
-    def subject(self) -> str:
-        """Return the first `Subject` line from a patch.
+    def authors(self) -> str:
+        """Return the author from the first `From` line from a patch.
 
-        If the patch hasn't been read yet, do it now.
+        Try to extract a username from the email address,
+        otherwise return the full string.
         """
+        email_re = re.compile(r"(?P<user>[^<@>]+)@.*")
+        frm = self._patch_email["from"]
+        if m := email_re.search(frm):
+            return [m["user"]]
+
+        if frm:
+            return [frm]
+
+        return ["unknown author"]
+
+    @cached_property
+    @override
+    def subject(self) -> str:
+        """Return the first `Subject` line from a patch."""
         if s := self._patch_email["subject"]:
             return s
 
