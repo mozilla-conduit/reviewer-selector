@@ -7,8 +7,6 @@ from dataclasses import dataclass, field, replace
 from functools import cached_property
 from typing import Any, Self, override
 
-UserMap = Mapping[str, Mapping[str, str]]
-
 logger = logging.getLogger(__name__)
 
 
@@ -260,8 +258,14 @@ class UserResolver(metaclass=ABCMeta):
         """Invert the mapping on a given reviewer name."""
 
 
+UserMap = Mapping[str, Mapping[str, str]]
+
+
 class MappingUserResolver(UserResolver):
-    """A UserResolver implementation doing group-prefixing and user-mapping."""
+    """A UserResolver implementation doing group-prefixing and user-mapping.
+
+    All usernames are normalised to lowercase.
+    """
 
     _user_map: UserMap
     _group_prefix: str
@@ -285,7 +289,16 @@ class MappingUserResolver(UserResolver):
 
         """
         self._group_prefix = group_prefix
-        self._user_map = user_map or {}
+        self._user_map = (
+            {}
+            if not user_map
+            else {
+                k.lower(): {
+                    kk: (vv.lower() if kk == "username" else vv) for kk, vv in v.items()
+                }
+                for k, v in user_map.items()
+            }
+        )
 
     @override
     def resolve_reviewers(self, reviewers: Iterable[Reviewer]) -> Iterable[Reviewer]:
@@ -310,7 +323,8 @@ class MappingUserResolver(UserResolver):
     @override
     def invert_name(self, name: str) -> str:
         """Invert the mapping, and remove group prefix."""
-        name = name.removeprefix(self._group_prefix.lower())
+        # While Reviewer names are normalised
+        name = name.lower().removeprefix(self._group_prefix.lower())
 
         if name in self._inverted_user_map:
             return self._inverted_user_map[name]

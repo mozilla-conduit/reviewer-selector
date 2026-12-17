@@ -10,7 +10,6 @@ from reviewer_selector.review import (
     Reviewable,
     Reviewer,
     UserResolver,
-    UserReviewer,
 )
 from reviewer_selector.rules import Rules, RulesErrors
 from reviewer_selector.strategies import Strategy
