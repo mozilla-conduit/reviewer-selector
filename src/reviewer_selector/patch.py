@@ -3,9 +3,10 @@ import logging
 import re
 import sys
 from abc import ABCMeta, abstractmethod
-from collections.abc import Iterable, Mapping, Sequence
+from collections.abc import Iterable
+from dataclasses import dataclass, field
 from functools import cached_property
-from typing import Any, override
+from typing import override
 
 import rs_parsepatch
 
@@ -23,27 +24,24 @@ SEPARATOR = r"[;,\/\\]\s*"
 REVIEWERS_TAG = r"\Wr[=?](?P<reviewers>((" + SEPARATOR + ")?" + REVIEWER + ")+)"
 
 
+@dataclass
 class Patch:
     """Wrapper around patch or diff data, with optional patch metadata header."""
 
-    _subject: str
-    _patch: str
-    _parsed_diffs: Sequence[Mapping[str, Any]]
+    patch: str
+    subject: str = field(default="")
+    # authors: list[str] =
 
-    def __init__(self, patch: str, subject: str = ""):
-        self._subject = subject
-        self._patch = patch
-        self._parse_patch()
-
-    def _parse_patch(self):
-        self._parsed_diffs = rs_parsepatch.get_diffs(self._patch)
+    @cached_property
+    def parsed_diffs(self):
+        return rs_parsepatch.get_diffs(self.patch)
 
     def get_changed_files(self) -> Iterable[str]:
         """Get the list of modified file patchs.
 
         All filenames will get a leading '/' prepended, to mark the root of the tree.
         """
-        filenames = ["/" + d["filename"] for d in self._parsed_diffs]
+        filenames = ["/" + d["filename"] for d in self.parsed_diffs]
 
         logger.info(f"Considering filenames: {', '.join(filenames)} ...")
 
@@ -51,7 +49,7 @@ class Patch:
 
     def get_subject_reviewers(self) -> Iterable[Reviewer]:
         """Parse the patch subject, looking for r[?=] patterns."""
-        subject_reviewers = self.parse_subject_reviewers(self._subject)
+        subject_reviewers = self.parse_subject_reviewers(self.subject)
 
         reviewers = set()
         for r in subject_reviewers:
