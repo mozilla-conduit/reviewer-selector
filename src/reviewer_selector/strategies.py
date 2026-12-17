@@ -21,7 +21,7 @@ class Strategy(metaclass=ABCMeta):
         self,
         reviewers: Collection[Reviewer],
         existing_reviewers: Collection[Reviewer],
-        excluded_reviewers: Collection[Reviewer] = [],
+        excluded_reviewers_names: Collection[str] = [],
     ) -> set[Reviewer]:
         """Apply the strategy to the supplied reviewers.
 
@@ -35,7 +35,7 @@ class Strategy(metaclass=ABCMeta):
 
             Previously assigned reviewers.
 
-        excluded_reviewers: Collection[Reviewer]
+        excluded_reviewers_names: Collection[str]
 
             Reviewers to not select (e.g., authors, previously removed reviewers, ...)
 
@@ -87,9 +87,11 @@ class RoundRobinStrategy(Strategy):
         self,
         reviewers: Collection[Reviewer],
         existing_reviewers: Collection[Reviewer],
-        excluded_reviewers: Collection[Reviewer] = [],
+        excluded_reviewers_names: Collection[str] | None = None,
     ) -> set[Reviewer]:
         individuals, groups = self._split_groups(reviewers)
+
+        excluded_reviewers_names = excluded_reviewers_names or set()
 
         existing_user_reviewers: set[str] = {
             ur.name for ur in existing_reviewers if not ur.is_group
@@ -129,7 +131,13 @@ class RoundRobinStrategy(Strategy):
                 new_reviewers.extend(revs)
                 continue
 
-            allowed_members = grp.members - set(excluded_reviewers)
+            allowed_members = grp.members - set(excluded_reviewers_names)
+            if len(allowed_members) < 1:
+                logger.warning(
+                    f"{self.__class__.__name__}: No allowed members for group {grp.name}, leaving as is"
+                )
+                new_reviewers.append(grp)
+                continue
 
             rnd = randrange(0, len(allowed_members))
 

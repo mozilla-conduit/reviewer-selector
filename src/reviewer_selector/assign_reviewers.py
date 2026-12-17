@@ -57,15 +57,21 @@ def assign_reviewers(
         )
         return set()
 
+    # Author(s) in the base (Phab) namespace.
+    author_names = [resolver.invert_name(a) for a in patch_source.authors]
+
     reviewers = Reviewer.flatten(
-        set(patch.get_subject_reviewers()), set(rules.collect_reviewers(patch, repos))
+        set(patch.get_subject_reviewers()),
+        set(rules.collect_reviewers(patch, repos, author_names)),
     )
 
     reviewers = rules.populate_groups(reviewers)
 
     if strategy:
         reviewers = strategy.apply(
-            reviewers, resolver.invert_reviewers(reviewable.reviewers)
+            reviewers,
+            resolver.invert_reviewers(reviewable.reviewers),
+            author_names,
         )
 
     reviewers = set(resolver.resolve_reviewers(reviewers))
