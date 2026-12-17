@@ -21,6 +21,7 @@ class Strategy(metaclass=ABCMeta):
         self,
         reviewers: Collection[Reviewer],
         existing_reviewers: Collection[Reviewer],
+        excluded_reviewers: Collection[Reviewer] = [],
     ) -> set[Reviewer]:
         """Apply the strategy to the supplied reviewers.
 
@@ -30,9 +31,13 @@ class Strategy(metaclass=ABCMeta):
 
             Group members should have been populated with, e.g., Rules.populate_members.
 
-        existing_reviewers: Iterable[Reviewer]
+        existing_reviewers: Collection[Reviewer]
 
             Previously assigned reviewers.
+
+        excluded_reviewers: Collection[Reviewer]
+
+            Reviewers to not select (e.g., authors, previously removed reviewers, ...)
 
         Returns: set[Reviewers]
         """
@@ -81,7 +86,8 @@ class RoundRobinStrategy(Strategy):
     def apply(
         self,
         reviewers: Collection[Reviewer],
-        existing_reviewers: Iterable[Reviewer],
+        existing_reviewers: Collection[Reviewer],
+        excluded_reviewers: Collection[Reviewer] = [],
     ) -> set[Reviewer]:
         individuals, groups = self._split_groups(reviewers)
 
@@ -123,9 +129,11 @@ class RoundRobinStrategy(Strategy):
                 new_reviewers.extend(revs)
                 continue
 
-            rnd = randrange(0, len(grp.members))
+            allowed_members = grp.members - set(excluded_reviewers)
 
-            rev_name = list(grp.members)[rnd]
+            rnd = randrange(0, len(allowed_members))
+
+            rev_name = list(allowed_members)[rnd]
 
             logger.debug(
                 f"{self.__class__.__name__}: Selected {rev_name} for group {grp.name}."
