@@ -115,11 +115,10 @@ class StdinPatchSource(PatchSource):
         otherwise return the full string.
         """
         email_re = re.compile(r"(?P<user>[^<@>]+)@.*")
-        frm = self._patch_email["from"]
-        if m := email_re.search(frm):
-            return [m["user"]]
 
-        if frm:
+        if frm := self._patch_email["from"]:
+            if m := email_re.search(frm):
+                return [m["user"]]
             return [frm]
 
         return ["unknown author"]
