@@ -1,7 +1,7 @@
 import json
 import logging
 from collections import defaultdict
-from collections.abc import Iterable, Mapping, MutableMapping, Sized
+from collections.abc import Collection, Iterable, Mapping, MutableMapping, Sized
 from dataclasses import field
 from enum import Enum
 from typing import Any, ClassVar, Self
@@ -326,9 +326,9 @@ class Rules(Sized):
     def collect_reviewers(
         self,
         patch: Patch,
-        repos: Iterable[str],
-        excluded_reviewers_names: Iterable[str] = [],
-    ) -> Iterable[Reviewer]:
+        repos: Collection[str],
+        excluded_reviewers_names: Collection[str] | None = None,
+    ) -> Collection[Reviewer]:
         """Return set of Reviewers from matching rules."""
 
         changed_files = set(patch.get_changed_files())
