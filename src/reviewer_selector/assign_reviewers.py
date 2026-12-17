@@ -43,7 +43,7 @@ def assign_reviewers(
         return
 
     try:
-        patch = Patch(patch_source.patch, patch_source.get_patch_subject())
+        patch = Patch(patch_source.patch, patch_source.subject)
     except HTTPError:
         error = "Could not fetch patch data"
         logger.exception(error)

@@ -86,8 +86,9 @@ class PatchSource(metaclass=ABCMeta):
     def patch(self) -> str:
         """Return a patch from this source."""
 
+    @property
     @abstractmethod
-    def get_patch_subject(self) -> str:
+    def subject(self) -> str:
         """Return a subject line for this patch."""
 
 
@@ -102,8 +103,9 @@ class StdinPatchSource(PatchSource):
     def patch(self) -> str:
         return sys.stdin.read()
 
+    @cached_property
     @override
-    def get_patch_subject(self) -> str:
+    def subject(self) -> str:
         """Return the first `Subject` line from a patch.
 
         If the patch hasn't been read yet, do it now.

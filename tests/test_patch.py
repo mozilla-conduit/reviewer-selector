@@ -102,7 +102,7 @@ def test_stdin_patch_source(monkeypatch: pytest.MonkeyPatch, sample_patch: str):
 
     assert patch_source.patch == sample_patch
     assert (
-        patch_source.get_patch_subject()
+        patch_source.subject
         == "[PATCH] patch: support parsing r? from subject line r?#ent:lando-reviewers! (bug 2023719)"
     )
 
@@ -121,7 +121,7 @@ def test_stdin_patch_source_long_subject(
     patch_source = StdinPatchSource()
 
     assert patch_source.patch == sample_patch
-    assert patch_source.get_patch_subject() == "".join(long_subject.splitlines())
+    assert patch_source.subject == "".join(long_subject.splitlines())
 
 
 def test_stdin_patch_source_diff(monkeypatch: pytest.MonkeyPatch, sample_diff: str):
@@ -129,6 +129,6 @@ def test_stdin_patch_source_diff(monkeypatch: pytest.MonkeyPatch, sample_diff: s
     patch_source = StdinPatchSource()
 
     assert patch_source.patch == sample_diff
-    assert patch_source.get_patch_subject() == "", (
+    assert patch_source.subject == "", (
         "A subject-less diff should be accepted without error"
     )

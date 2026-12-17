@@ -19,7 +19,7 @@ def test_assign_reviewers(mock_patch: mock.Mock):
     mock_reviewable.reviewers = set()
 
     mock_patch_source = mock.MagicMock()
-    mock_patch_source.get_patch_subject.return_value = "patch subject"
+    mock_patch_source.subject = "patch subject"
     mock_patch_source.patch = "patch"
 
     mock_patch.return_value = mock_patch

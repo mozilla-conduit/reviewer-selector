@@ -188,8 +188,9 @@ class GitHubPatchSource(PatchSource):
         resp.raise_for_status()
         return resp.text
 
+    @property
     @override
-    def get_patch_subject(self) -> str:
+    def subject(self) -> str:
         return self._pr.metadata.get("title", "")
 
 
