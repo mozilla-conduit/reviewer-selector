@@ -766,7 +766,7 @@ def test_rule_collects_exclude_reviewers(sample_rules_data: dict):
 
     reviewers = list(rules.collect_reviewers(patch, [], ["jdoe", "test-reviewers"]))
 
-    assert UserReviewer("Jdoe") not in reviewers, (
+    assert UserReviewer("jdoe") not in reviewers, (
         "Excluded user reviewer should not be selected"
     )
     assert GroupReviewer("test-reviewers") not in reviewers, (

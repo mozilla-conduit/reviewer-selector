@@ -336,7 +336,10 @@ class Rules(Sized):
         repos: Collection[str],
         excluded_reviewers: Collection[str] | None = None,
     ) -> Collection[Reviewer]:
-        """Return set of Reviewers from matching rules."""
+        """Return set of Reviewers from matching rules.
+
+        Excluded reviewers is expected to be all lowercase, but not enforced.
+        """
 
         changed_files = set(patch.get_changed_files())
         reviewers: dict[Reviewer, Reviewer] = {}

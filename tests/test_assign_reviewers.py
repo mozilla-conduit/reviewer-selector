@@ -5,7 +5,14 @@ from unittest import mock
 import pytest
 from requests.exceptions import HTTPError
 
-from reviewer_selector import GroupReviewer, UserReviewer
+from reviewer_selector import (
+    GroupReviewer,
+    Reviewer,
+    RoundRobinStrategy,
+    Rules,
+    StdinPatchSource,
+    UserReviewer,
+)
 from reviewer_selector.assign_reviewers import assign_reviewers
 from reviewer_selector.review import InMemoryReviewable, MappingUserResolver
 

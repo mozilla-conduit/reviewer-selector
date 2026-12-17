@@ -258,6 +258,23 @@ def test_reviewer_mutate():
     assert r2.metadata == r.metadata, "Reviewer.metadata not preserved via mutate"
 
 
+def test_user_map_lowercase():
+    user_map = {
+        "Alice": {
+            "username": "ALICE-GH",
+            "other-string": "OTHER-STRING",
+        }
+    }
+    resolver = MappingUserResolver(group_prefix="IS_A_GROUP:", user_map=user_map)
+
+    assert resolver._user_map["alice"]["username"] == "alice-gh", (
+        "Usernames are not lowercased in the UserMap"
+    )
+    assert resolver._user_map["alice"]["other-string"] == "OTHER-STRING", (
+        "Non-username string are not touched in the UserMap"
+    )
+
+
 def test_user_resolves_user_with_map(sample_rules_data: dict):
     resolver = MappingUserResolver(
         group_prefix="IS_A_GROUP:", user_map=sample_rules_data["github_users"]
