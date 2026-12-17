@@ -40,7 +40,8 @@ class PhabricatorPatchSource(PatchSource):
         return diff
 
     @override
-    def get_patch_subject(self) -> str:
+    @property
+    def subject(self) -> str:
         """Return a subject line for this patch."""
         return self.phab.expect(self._rev.metadata, "fields", "title")
 
