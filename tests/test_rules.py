@@ -755,8 +755,23 @@ def test_rule_collects_from_matching_rules(sample_rules_data: dict):
 
     assert GroupReviewer("fluent-reviewers") in reviewers  # H1
     assert GroupReviewer("ent:fluent-reviewers") in reviewers  # H4
-    assert GroupReviewer("test-reviewers") in reviewers  # H3
     assert UserReviewer("jdoe") in reviewers  # H3
+    assert GroupReviewer("test-reviewers") in reviewers  # H3
+
+
+def test_rule_collects_exclude_reviewers(sample_rules_data: dict):
+    rules = Rules(sample_rules_data)
+    patch = mock.MagicMock()
+    patch.get_changed_files = lambda: ["/testing/locales/en/messages.ftl"]
+
+    reviewers = list(rules.collect_reviewers(patch, [], ["jdoe", "test-reviewers"]))
+
+    assert UserReviewer("Jdoe") not in reviewers, (
+        "Excluded user reviewer should not be selected"
+    )
+    assert GroupReviewer("test-reviewers") not in reviewers, (
+        "Excluded group reviewer should not be selected"
+    )
 
 
 @mock.patch("reviewer_selector.rules.RuleContext")

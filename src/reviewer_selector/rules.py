@@ -331,12 +331,13 @@ class Rules(Sized):
         return self._rules
 
     def collect_reviewers(
-        self, patch: Patch, repos: Iterable[str]
+        self, patch: Patch, repos: Iterable[str], excluded_reviewers: Iterable[str] = []
     ) -> Iterable[Reviewer]:
         """Return set of Reviewers from matching rules."""
 
         changed_files = set(patch.get_changed_files())
         reviewers: dict[Reviewer, Reviewer] = {}
+        excluded_reviewers = set(excluded_reviewers) if excluded_reviewers else set()
 
         repos = set(repos)
         if not repos:
@@ -352,7 +353,7 @@ class Rules(Sized):
             context = RuleContext(repos=repos, changed_files=changed_files)
 
             if rule.conditions_match(context)[0]:
-                rule_reviewers = self.get_rule_reviewers(rule)
+                rule_reviewers = self.get_rule_reviewers(rule, excluded_reviewers)
                 added_reviewers = {r: r for r in rule_reviewers if r not in reviewers}
                 updated_reviewers = [r for r in rule_reviewers if r in reviewers]
                 for r in updated_reviewers:
@@ -394,10 +395,21 @@ class Rules(Sized):
         return set(rdict.values())
 
     @classmethod
-    def get_rule_reviewers(cls, rule: Rule) -> Iterable[Reviewer]:
+    def get_rule_reviewers(
+        cls, rule: Rule, excluded_reviewers: set[str] | None = None
+    ) -> Iterable[Reviewer]:
         """Extract reviewers from rule's add-reviewers action.
 
-        Each entry is unique."""
+        Each entry is unique.
+
+        Reviewer whose name is present in the excluded_reviewers set will not be
+        returned.
+
+        CAVEAT: exclusion works on name only, and ignores group status.
+        """
+
+        excluded_reviewers = excluded_reviewers or set()
+
         result: set[Reviewer] = set()
         for action in rule.actions:
             if action.type == ActionType.ADD_REVIEWERS:
@@ -405,6 +417,8 @@ class Rules(Sized):
                 # We know action.reviewers is not None,
                 # as it's enforced during validation.
                 for reviewer in action.reviewers:
+                    if reviewer.target in excluded_reviewers:
+                        continue
                     is_group = reviewer.is_group
                     reviewer_class = GroupReviewer if is_group else UserReviewer
                     result.add(
