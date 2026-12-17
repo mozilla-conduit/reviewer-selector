@@ -190,6 +190,11 @@ class GitHubPatchSource(PatchSource):
 
     @property
     @override
+    def authors(self) -> Collection[str]:
+        return [self._pr.metadata.get("user", {}).get("login", "")]
+
+    @property
+    @override
     def subject(self) -> str:
         return self._pr.metadata.get("title", "")
 

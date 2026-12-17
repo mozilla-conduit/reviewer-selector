@@ -64,6 +64,7 @@ def test_github_patch_source(mocked_github_request: Mocker):
             == "reviewer_selector: add GitHub Site support (bug 2030600)"
         ), "Unexpected patch subject"
         assert gh.patch_source.patch == patch_text, "Unexpected patch text"
+        assert gh.patch_source.authors == ["conduit-test-user"]
 
 
 def test_github_rules_caching(mocked_github_request: Mocker, sample_rules_data: dict):
