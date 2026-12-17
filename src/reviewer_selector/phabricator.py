@@ -43,6 +43,23 @@ class PhabricatorPatchSource(PatchSource):
         return diff
 
     @override
+    @cached_property
+    def authors(self) -> str:
+        """Return author(s) of this patch."""
+        author_phid = self.phab.expect(self._rev.metadata, "fields", "authorPHID")
+
+        if (
+            author_data := self.phab.single(
+                _fetch_user_data(self.phab, phid=author_phid),
+                "data",
+                none_when_empty=True,
+            )
+        ) and (author_name := self.phab.expect(author_data, "fields", "username")):
+            return [author_name]
+
+        return ["unknown author"]
+
+    @override
     @property
     def subject(self) -> str:
         """Return a subject line for this patch."""
@@ -256,10 +273,7 @@ class PhabricatorReviewable(Reviewable):
         resolved = []
 
         if user_phids := [phid for phid in phids if phid.startswith("PHID-USER-")]:
-            phab_users = self.phab.call_conduit(
-                "user.search",
-                constraints={"phids": user_phids},
-            )
+            phab_users = _fetch_user_data(self.phab, phids=user_phids)
             resolved.extend(self.phab.expect(phab_users, "data"))
         if group_phids := [phid for phid in phids if phid.startswith("PHID-PROJ-")]:
             phab_projects = self.phab.call_conduit(
@@ -276,10 +290,7 @@ class PhabricatorReviewable(Reviewable):
             resolved.extend(self.phab.expect(phab_projects, "data"))
 
         if usernames:
-            phab_users = self.phab.call_conduit(
-                "user.search",
-                constraints={"usernames": usernames},
-            )
+            phab_users = _fetch_user_data(self.phab, usernames=usernames)
             resolved.extend(self.phab.expect(phab_users, "data"))
 
         return {r["phid"]: r for r in resolved}
@@ -487,9 +498,42 @@ class PhabricatorRevision:
         return tx
 
 
+def _fetch_user_data(
+    phab: PhabricatorClient,
+    *,
+    phid: str | None = None,
+    phids: list[str] | None = None,
+    username: str | None = None,
+    usernames: list[str] | None = None,
+) -> dict[str, Any]:
+    """Get user(s) data by PHID(s) or username(s)."""
+    phids = phids or []
+    if phid:
+        phids.append(phid)
+
+    usernames = usernames or []
+    if username:
+        usernames.append(username)
+
+    if phids and usernames:
+        raise ValueError("Only one of username(s) or phid(s) should be provided")
+
+    if phids:
+        constraints = {"phids": phids}
+    elif usernames:
+        constraints = {"usernames": usernames}
+    else:
+        raise ValueError("Both username(s) and phid(s) are missing")
+
+    return phab.call_conduit("user.search", constraints=constraints)
+
+
 @lru_cache
 def _fetch_revision_data(
-    phab: PhabricatorClient, *, phid: str | None = None, rev_id: int | None = None
+    phab: PhabricatorClient,
+    *,
+    phid: str | None = None,
+    rev_id: int | None = None,
 ) -> dict[str, Any]:
     """A memoised metadata request to resolve revision data by PHID or ID.
 
@@ -498,25 +542,23 @@ def _fetch_revision_data(
     [0] https://docs.astral.sh/ruff/rules/cached-instance-method/
     """
     REVISION_ATTACHMENTS = {
+        "projects": True,
         "reviewers": True,
         "reviewers-extra": True,
-        "projects": True,
     }
 
     if phid and rev_id:
         raise ValueError("Only one of phid or rev_id should be provided")
 
     if phid:
-        return phab.call_conduit(
-            "differential.revision.search",
-            constraints={"phids": [phid]},
-            attachments=REVISION_ATTACHMENTS,
-        )
+        constraints = {"phids": [phid]}
     elif rev_id:
-        return phab.call_conduit(
-            "differential.revision.search",
-            constraints={"ids": [rev_id]},
-            attachments=REVISION_ATTACHMENTS,
-        )
+        constraints = {"ids": [rev_id]}
+    else:
+        raise ValueError("Both rev_id and phid are missing")
 
-    raise ValueError("Both rev_id and phid are missing")
+    return phab.call_conduit(
+        "differential.revision.search",
+        constraints=constraints,
+        attachments=REVISION_ATTACHMENTS,
+    )
