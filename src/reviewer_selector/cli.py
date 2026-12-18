@@ -296,6 +296,12 @@ def create_github_objects(
         f"PR URL provided ({args.pr_url}); using GitHub adapters for {repo_branch} ..."
     )
     repos_to_update.add(repo_branch)
+    if ghpr.target_branch_name not in ["main", "master", "develop", "staging"]:
+        logger.info(
+            f"Target is not a default branch. Assuming stacked PR, and considering rules for {repo_branch} ..."
+        )
+        repo_main = f"{ghpr.repository}-main"
+        repos_to_update.add(repo_main)
 
     # Override rules with in-tree file if present.
     rules = ghpr.rules or default_rules

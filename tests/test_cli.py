@@ -250,6 +250,9 @@ def test_github_repo_added(
     assert "reviewer-selector-test-branch" in mock_collect_reviewers.call_args[0][1], (
         "The GitHub repo name was not passed to the Rules.collect_reviewers method"
     )
+    assert "reviewer-selector-main" in mock_collect_reviewers.call_args[0][1], (
+        "The GitHub main branch was not passed to the Rules.collect_reviewers method"
+    )
 
 
 @pytest.fixture(autouse=True)
