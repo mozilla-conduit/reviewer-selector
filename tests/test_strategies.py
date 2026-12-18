@@ -74,6 +74,32 @@ def test_round_robin_strategy_coverage():
     )
 
 
+def test_round_robin_strategy_exclude_reviewer_coverage():
+    """Ensure that all members are selectable."""
+    alice = UserReviewer("alice")
+    bob = UserReviewer("bob")
+    charlie = UserReviewer("charlie")
+
+    members = {alice, bob, charlie}
+
+    group = GroupReviewer("group-rotation", members={m.name for m in members})
+
+    rrs = RoundRobinStrategy()
+
+    # With 3 members, the likelihood of missing one in n tries is (2/3)^n.
+    tries = 23  # less than 1/1000
+    all_selected = set()
+    for _ in range(tries):
+        all_selected |= rrs.apply([group], [], ["charlie"])
+
+    assert charlie not in all_selected, (
+        "Excluded user charlie should not have been selected (failures of this test may be flacky, and will require thorough investigation)"
+    )
+    assert all_selected == {alice, bob}, (
+        "Not all possible reviewers got selected (flacky test, rerun)"
+    )
+
+
 @pytest.mark.parametrize(
     "existing_users, new_users, new_groups",
     (

@@ -258,6 +258,23 @@ def test_reviewer_mutate():
     assert r2.metadata == r.metadata, "Reviewer.metadata not preserved via mutate"
 
 
+def test_user_map_lowercase():
+    user_map = {
+        "Alice": {
+            "username": "ALICE-GH",
+            "other-string": "OTHER-STRING",
+        }
+    }
+    resolver = MappingUserResolver(group_prefix="IS_A_GROUP:", user_map=user_map)
+
+    assert resolver._user_map["alice"]["username"] == "alice-gh", (
+        "Usernames are not lowercased in the UserMap"
+    )
+    assert resolver._user_map["alice"]["other-string"] == "OTHER-STRING", (
+        "Non-username string are not touched in the UserMap"
+    )
+
+
 def test_user_resolves_user_with_map(sample_rules_data: dict):
     resolver = MappingUserResolver(
         group_prefix="IS_A_GROUP:", user_map=sample_rules_data["github_users"]
@@ -311,8 +328,10 @@ def test_user_resolver_invert(sample_rules_data: dict):
     )
 
     mapped_user = UserReviewer("jsmith-gh", blocking=True, as_groups={"group"})
+    inverted_user_name = resolver.invert_name(mapped_user.name)
+    assert inverted_user_name == "jsmith", "Mapped user name should be restored"
     inverted_user = resolver.invert_one(mapped_user)
-    assert inverted_user == UserReviewer("jsmith"), "Mapped user should not restored"
+    assert inverted_user == UserReviewer("jsmith"), "Mapped user should be restored"
     assert inverted_user.blocking == mapped_user.blocking, (
         "Mapped user blocking flag should not be changed"
     )
@@ -323,7 +342,7 @@ def test_user_resolver_invert(sample_rules_data: dict):
         "Mapper user as_groups should not be changed"
     )
 
-    # We don't mapp group members within the groups.
+    # We don't map group members within the groups.
     mapped_group = GroupReviewer("IS_A_GROUP:group", blocking=True, members={"jsmith"})
     inverted_group = resolver.invert_one(mapped_group)
     assert inverted_group == GroupReviewer("group"), "Mapped group should be restored"

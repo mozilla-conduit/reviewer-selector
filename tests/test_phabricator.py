@@ -41,14 +41,16 @@ def test_phabricator_patch_source(
     patch_text = "Imaa patch!"
     subject = "reviewer_selector: add Phabricator support (bug 2040264)"
 
+    author = phabdouble.user(username="author")
     diff = phabdouble.diff(rawdiff=patch_text)
-    double_revision = phabdouble.revision(title=subject, diff=diff)
+    double_revision = phabdouble.revision(title=subject, diff=diff, author=author)
     phabrev = PhabricatorRevision.from_phid(
         mock_phabricator_base_url, double_revision["phid"]
     )
 
-    assert phabrev.patch_source.get_patch_subject() == subject, (
-        "Unexpected patch subject"
+    assert phabrev.patch_source.subject == subject, "Unexpected patch subject"
+    assert phabrev.patch_source.authors == [author["userName"]], (
+        "Unexpected author name"
     )
     assert phabrev.patch_source.patch == patch_text, "Unexpected patch text"
 

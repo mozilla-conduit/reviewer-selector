@@ -3,9 +3,10 @@ import logging
 import re
 import sys
 from abc import ABCMeta, abstractmethod
-from collections.abc import Iterable, Mapping, Sequence
+from collections.abc import Collection, Iterable
+from dataclasses import dataclass, field
 from functools import cached_property
-from typing import Any, override
+from typing import override
 
 import rs_parsepatch
 
@@ -23,27 +24,24 @@ SEPARATOR = r"[;,\/\\]\s*"
 REVIEWERS_TAG = r"\Wr[=?](?P<reviewers>((" + SEPARATOR + ")?" + REVIEWER + ")+)"
 
 
+@dataclass
 class Patch:
     """Wrapper around patch or diff data, with optional patch metadata header."""
 
-    _subject: str
-    _patch: str
-    _parsed_diffs: Sequence[Mapping[str, Any]]
+    patch: str
+    subject: str = field(default="")
+    # authors: list[str] =
 
-    def __init__(self, patch: str, subject: str = ""):
-        self._subject = subject
-        self._patch = patch
-        self._parse_patch()
-
-    def _parse_patch(self):
-        self._parsed_diffs = rs_parsepatch.get_diffs(self._patch)
+    @cached_property
+    def parsed_diffs(self):
+        return rs_parsepatch.get_diffs(self.patch)
 
     def get_changed_files(self) -> Iterable[str]:
         """Get the list of modified file patchs.
 
         All filenames will get a leading '/' prepended, to mark the root of the tree.
         """
-        filenames = ["/" + d["filename"] for d in self._parsed_diffs]
+        filenames = ["/" + d["filename"] for d in self.parsed_diffs]
 
         logger.info(f"Considering filenames: {', '.join(filenames)} ...")
 
@@ -51,7 +49,7 @@ class Patch:
 
     def get_subject_reviewers(self) -> Iterable[Reviewer]:
         """Parse the patch subject, looking for r[?=] patterns."""
-        subject_reviewers = self.parse_subject_reviewers(self._subject)
+        subject_reviewers = self.parse_subject_reviewers(self.subject)
 
         reviewers = set()
         for r in subject_reviewers:
@@ -86,8 +84,14 @@ class PatchSource(metaclass=ABCMeta):
     def patch(self) -> str:
         """Return a patch from this source."""
 
+    @property
     @abstractmethod
-    def get_patch_subject(self) -> str:
+    def authors(self) -> Collection[str]:
+        """Return author(s) of this patch."""
+
+    @property
+    @abstractmethod
+    def subject(self) -> str:
         """Return a subject line for this patch."""
 
 
@@ -102,12 +106,27 @@ class StdinPatchSource(PatchSource):
     def patch(self) -> str:
         return sys.stdin.read()
 
+    @cached_property
     @override
-    def get_patch_subject(self) -> str:
-        """Return the first `Subject` line from a patch.
+    def authors(self) -> str:
+        """Return the author from the first `From` line from a patch.
 
-        If the patch hasn't been read yet, do it now.
+        Try to extract a username from the email address,
+        otherwise return the full string.
         """
+        email_re = re.compile(r"(?P<user>[^<@>]+)@.*")
+
+        if frm := self._patch_email["from"]:
+            if m := email_re.search(frm):
+                return [m["user"]]
+            return [frm]
+
+        return ["unknown author"]
+
+    @cached_property
+    @override
+    def subject(self) -> str:
+        """Return the first `Subject` line from a patch."""
         if s := self._patch_email["subject"]:
             return s
 
