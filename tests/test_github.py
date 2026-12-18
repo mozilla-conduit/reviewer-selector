@@ -1,5 +1,6 @@
 import itertools
 import logging
+import re
 from collections.abc import Callable
 from unittest.mock import Mock, PropertyMock, patch
 
@@ -463,6 +464,41 @@ def test_github_reviewable_add_reviewers_noretry(
 
         assert "Adding one reviewer at a time ..." not in caplog.text
         assert mock_post.call_count == 1
+
+
+@patch("reviewer_selector.github.GitHubApp.generate_token")
+def test_github_reviewable_author_not_reviewer(
+    mock_gh_generate_token: Mock,
+    configurable_mocked_github_request: Callable,
+    github_api_response_pull_request_reviews: str,
+    caplog: pytest.LogCaptureFixture,
+):
+    """Ensure that the author doesn't show up as a reviewer of the PR.
+
+    The author may show up as a reviewer if they have left comments submitted in
+    batches.
+    """
+    with configurable_mocked_github_request() as mock:
+        gh = GitHubPR(
+            "https://github.com/mozilla-conduit/reviewer-selector/pull/18",
+        )
+        mock_gh_generate_token.return_value = "THE_TOKEN"
+        gh.set_app_credentials(app_id="THE_APP_ID", app_privkey="THE_APP_PRIVKEY")
+
+        self_review = re.sub(
+            "already-reviewed",
+            "conduit-test-user",
+            github_api_response_pull_request_reviews,
+        )
+
+        mock.reviews_get = mock.get(
+            "https://api.github.com/repos/mozilla-conduit/reviewer-selector/pulls/18/reviews",
+            text=self_review,
+        )
+
+        assert UserReviewer("conduit-test-user") not in list(gh.reviewable.reviewers), (
+            "The PR author should not be present in the list of reviewers."
+        )
 
 
 @pytest.mark.parametrize("failure", (False, True))
