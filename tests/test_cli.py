@@ -558,7 +558,7 @@ def test_github_reports(
         """
         rules = Rules(rules_dict)
         if type != "success":
-            rules.errors = {"H1": ["some error", "another error"]}
+            rules.errors["H1"] = ["some error", "another error"]
         return rules
 
     mock_rules.side_effect = mocked_rules
@@ -640,25 +640,19 @@ def test_github_reports(
             assert check_json["output"]["summary"] == f"{rules_warnings}{tc_trailer}"
 
 
-@mock.patch("reviewer_selector.review.Reviewable.report_warning")
-def test_rule_error_report(
-    mock_report_warning: Mock,
+def test_rule_error_log(
     tmp_path: pathlib.Path,
     capsys: pytest.CaptureFixture,
     sample_rules_data: dict[str, Any],
     sample_diff: str,
+    caplog: pytest.LogCaptureFixture,
 ):
     sample_rules_data["rules"][0]["conditions"][0]["value"] = "^/(bad regex"
     rules_path = _write_rules(tmp_path / "rules.json", sample_rules_data)
 
     _run_cli([rules_path], sample_diff, capsys)
 
-    assert mock_report_warning.call_count == 1, (
-        "Unexpected number of calls to report_warning"
-    )
-    mock_report_warning.assert_called_once_with(
-        "Some rules reported exceptions:\n\n * H1: Problematic pattern: `@^/(bad regex@`",
-    )
+    assert "Problematic pattern: `@^/(bad regex@`" in caplog.text
 
 
 #
