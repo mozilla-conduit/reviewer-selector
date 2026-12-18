@@ -1,4 +1,5 @@
 import itertools
+import logging
 from typing import Any
 from unittest import mock
 
@@ -287,8 +288,10 @@ def test_conditions_failover(
     cond_type: ConditionType,
     expected_return: bool | None,
     expected_error_substring: str,
+    caplog: pytest.LogCaptureFixture,
 ):
     """Some condition types that don't need to be implemented have a default behaviour."""
+    caplog.set_level(logging.DEBUG)
 
     context = RuleContext(repos=[], changed_files=[])
     assert (
@@ -297,7 +300,7 @@ def test_conditions_failover(
         ).matches(context)
         is expected_return
     ), "Unexpected failover condition"
-    assert expected_error_substring in context.errors[0]
+    assert expected_error_substring in caplog.text
 
 
 # Repo conditions matching.

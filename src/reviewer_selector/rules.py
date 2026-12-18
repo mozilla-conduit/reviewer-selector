@@ -231,13 +231,13 @@ class RuleCondition(BaseModel):
     @model_validator(mode="after")
     def warn_on_unsupported_type(self) -> Self:
         if self.type not in self.SUPPORTED_TYPES:
-            logger.warning(f"Unsupported (but known) type {self.type}")
+            logger.debug(f"Unsupported (but known) type {self.type}")
         return self
 
     @model_validator(mode="after")
     def warn_on_unsupported_operator(self) -> Self:
         if self.operator not in self.SUPPORTED_OPERATORS:
-            logger.warning(f"Unsupported (but known) operator {self.operator}")
+            logger.debug(f"Unsupported (but known) operator {self.operator}")
         return self
 
     def matches(self, context: RuleContext) -> bool | None:
@@ -251,18 +251,14 @@ class RuleCondition(BaseModel):
             return self.operator.apply(context.changed_files, self.value, context)
 
         if self.type in self.SHIMMED_TYPES_TRUE:
-            message = f"Shimmed condition type {self.type} -> True"
-            context.errors.append(message)
+            logger.debug(f"Shimmed condition type {self.type} -> True")
             return True
 
         if self.type in self.SHIMMED_TYPES_FALSE:
-            message = f"Shimmed condition type {self.type} -> False"
-            context.errors.append(message)
+            logger.debug(f"Shimmed condition type {self.type} -> False")
             return False
 
-        message = f"Unsupported condition type {self.type}"
-        logger.warning(message)
-        context.errors.append(message)
+        logger.debug(f"Unsupported condition type {self.type}")
         return None
 
 
@@ -279,7 +275,7 @@ class RuleAction(BaseModel):
     @model_validator(mode="after")
     def warn_on_handled_action(self) -> Self:
         if self.type != ActionType.ADD_REVIEWERS:
-            logger.warning(f"Unsupported (but known) action {self.type}")
+            logger.debug(f"Unsupported (but known) action {self.type}")
         return self
 
 
