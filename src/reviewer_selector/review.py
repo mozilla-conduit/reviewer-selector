@@ -7,8 +7,6 @@ from dataclasses import dataclass, field, replace
 from functools import cached_property
 from typing import Any, Self, override
 
-UserMap = Mapping[str, Mapping[str, str]]
-
 logger = logging.getLogger(__name__)
 
 
@@ -252,13 +250,25 @@ class UserResolver(metaclass=ABCMeta):
         """Invert the mapping on a series of reviewer"""
         return {self.invert_one(r) for r in reviewers}
 
-    @abstractmethod
     def invert_one(self, reviewer: Reviewer) -> Reviewer:
         """Invert the mapping on a given reviewer"""
+        name = self.invert_name(reviewer.name)
+
+        return reviewer.mutate(name=name)
+
+    @abstractmethod
+    def invert_name(self, reviewer_name: str) -> str:
+        """Invert the mapping on a given reviewer name."""
+
+
+UserMap = Mapping[str, Mapping[str, str]]
 
 
 class MappingUserResolver(UserResolver):
-    """A UserResolver implementation doing group-prefixing and user-mapping."""
+    """A UserResolver implementation doing group-prefixing and user-mapping.
+
+    All usernames are normalised to lowercase.
+    """
 
     _user_map: UserMap
     _group_prefix: str
@@ -282,7 +292,16 @@ class MappingUserResolver(UserResolver):
 
         """
         self._group_prefix = group_prefix
-        self._user_map = user_map or {}
+        self._user_map = (
+            {}
+            if not user_map
+            else {
+                k.lower(): {
+                    kk: (vv.lower() if kk == "username" else vv) for kk, vv in v.items()
+                }
+                for k, v in user_map.items()
+            }
+        )
 
     @override
     def resolve_reviewers(self, reviewers: Iterable[Reviewer]) -> Iterable[Reviewer]:
@@ -305,14 +324,15 @@ class MappingUserResolver(UserResolver):
         return result
 
     @override
-    def invert_one(self, reviewer: Reviewer) -> Reviewer:
+    def invert_name(self, name: str) -> str:
         """Invert the mapping, and remove group prefix."""
-        name = reviewer.name.removeprefix(self._group_prefix.lower())
+        # While Reviewer names are normalised
+        name = name.lower().removeprefix(self._group_prefix.lower())
 
         if name in self._inverted_user_map:
-            name = self._inverted_user_map[name]
+            return self._inverted_user_map[name]
 
-        return reviewer.mutate(name=name)
+        return name
 
     @cached_property
     def _inverted_user_map(self) -> dict[str, str]:

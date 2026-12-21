@@ -1,7 +1,7 @@
 import json
 import logging
 from collections import defaultdict
-from collections.abc import Iterable, Mapping, MutableMapping, Sized
+from collections.abc import Collection, Iterable, Mapping, MutableMapping, Sized
 from enum import Enum
 from typing import Any, ClassVar, Self
 
@@ -323,12 +323,21 @@ class Rules(Sized):
         return self._rules
 
     def collect_reviewers(
-        self, patch: Patch, repos: Iterable[str]
-    ) -> Iterable[Reviewer]:
-        """Return set of Reviewers from matching rules."""
+        self,
+        patch: Patch,
+        repos: Collection[str],
+        excluded_reviewers_names: Collection[str] | None = None,
+    ) -> Collection[Reviewer]:
+        """Return set of Reviewers from matching rules.
+
+        Excluded reviewers names are expected to be all lowercase, but not enforced.
+        """
 
         changed_files = set(patch.get_changed_files())
         reviewers: dict[Reviewer, Reviewer] = {}
+        excluded_reviewers_names = (
+            set(excluded_reviewers_names) if excluded_reviewers_names else set()
+        )
 
         repos = set(repos)
         if not repos:
@@ -347,7 +356,7 @@ class Rules(Sized):
 
             if rule.conditions_match(context):
                 logger.info(f"Rule {rule.id} ({rule.name}) matches")
-                rule_reviewers = self.get_rule_reviewers(rule)
+                rule_reviewers = self.get_rule_reviewers(rule, excluded_reviewers_names)
                 added_reviewers = {r: r for r in rule_reviewers if r not in reviewers}
                 updated_reviewers = [r for r in rule_reviewers if r in reviewers]
                 for r in updated_reviewers:
@@ -391,10 +400,23 @@ class Rules(Sized):
         return set(rdict.values())
 
     @classmethod
-    def get_rule_reviewers(cls, rule: Rule) -> Iterable[Reviewer]:
+    def get_rule_reviewers(
+        cls, rule: Rule, excluded_reviewers_names: set[str] | None = None
+    ) -> Iterable[Reviewer]:
         """Extract reviewers from rule's add-reviewers action.
 
-        Each entry is unique."""
+        Each entry is unique.
+
+        Reviewer whose name is present in the excluded_reviewers set will not be
+        returned.
+
+        Excluded reviewers names are expected to be all lowercase, but not enforced.
+
+        CAVEAT: exclusion works on name only, and ignores group status.
+        """
+
+        excluded_reviewers_names = excluded_reviewers_names or set()
+
         result: set[Reviewer] = set()
         for action in rule.actions:
             if action.type == ActionType.ADD_REVIEWERS:
@@ -402,6 +424,8 @@ class Rules(Sized):
                 # We know action.reviewers is not None,
                 # as it's enforced during validation.
                 for reviewer in action.reviewers:
+                    if reviewer.target in excluded_reviewers_names:
+                        continue
                     is_group = reviewer.is_group
                     reviewer_class = GroupReviewer if is_group else UserReviewer
                     result.add(

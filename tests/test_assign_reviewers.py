@@ -1,10 +1,20 @@
+import io
+import re
 from unittest import mock
 
 import pytest
 from requests.exceptions import HTTPError
 
-from reviewer_selector import GroupReviewer, Reviewable, UserReviewer
+from reviewer_selector import (
+    GroupReviewer,
+    Reviewable,
+    RoundRobinStrategy,
+    Rules,
+    StdinPatchSource,
+    UserReviewer,
+)
 from reviewer_selector.assign_reviewers import assign_reviewers
+from reviewer_selector.review import InMemoryReviewable, MappingUserResolver
 
 
 @mock.patch("reviewer_selector.assign_reviewers.Patch")
@@ -19,7 +29,8 @@ def test_assign_reviewers(mock_patch: mock.Mock):
     mock_reviewable.reviewers = set()
 
     mock_patch_source = mock.MagicMock()
-    mock_patch_source.get_patch_subject.return_value = "patch subject"
+    mock_patch_source.subject = "patch subject"
+    mock_patch_source.authors = ["patch authors"]
     mock_patch_source.patch = "patch"
 
     mock_patch.return_value = mock_patch
@@ -46,9 +57,11 @@ def test_assign_reviewers(mock_patch: mock.Mock):
     }
     inverted_user = UserReviewer("inverted-reviewer")
     mock_resolver.invert_reviewers.return_value = {inverted_user}
+    inverted_author_name = "inverted_author"
+    mock_resolver.invert_name.return_value = inverted_author_name
     mock_strategy = mock.MagicMock()
     strategy_reviewer = UserReviewer("user-from-strategy", as_groups={"strategy"})
-    mock_strategy.apply.side_effect = lambda reviewers_set, _: (
+    mock_strategy.apply.side_effect = lambda reviewers_set, _existing, _excluded: (
         reviewers_set | {strategy_reviewer}
     )
 
@@ -67,7 +80,9 @@ def test_assign_reviewers(mock_patch: mock.Mock):
 
     mock_reviewable.ready_for_review.assert_called_once()
 
-    mock_rules.collect_reviewers.assert_called_once_with(mock_patch, mock_repos)
+    mock_rules.collect_reviewers.assert_called_once_with(
+        mock_patch, mock_repos, [inverted_author_name]
+    )
     mock_rules.populate_groups.assert_called_once_with(
         {subject_group, non_blocking_user, collect_group}
     )
@@ -75,7 +90,9 @@ def test_assign_reviewers(mock_patch: mock.Mock):
     mock_resolver.invert_reviewers.assert_called_once_with(mock_reviewable.reviewers)
 
     mock_strategy.apply.assert_called_with(
-        {subject_group, non_blocking_user, collect_group}, {inverted_user}
+        {subject_group, non_blocking_user, collect_group},
+        {inverted_user},
+        [inverted_author_name],
     )
 
     mock_resolver.resolve_reviewers.assert_called_once_with(
@@ -153,3 +170,74 @@ def test_reviewable_permission_error(mock_patch: mock.Mock):
     assert not mock_reviewable.report_error.called, (
         "Permission errors should not be reported on the Reviewable"
     )
+
+
+@pytest.mark.parametrize(
+    "author, expected_reviewers",
+    (
+        ("Bob", {UserReviewer("alice-uthor")}),
+        ("A. uthor <Author@example.net>", {GroupReviewer("reviewers-rotation")}),
+    ),
+)
+def test_assign_reviewers_no_author(
+    monkeypatch: pytest.MonkeyPatch,
+    sample_patch: str,
+    author: str,
+    expected_reviewers: set[GroupReviewer],
+):
+    """Test that reviewer selection and rotation don't assign the author as reviewer.
+
+    This also tests case-sensitivity and user-mapping.
+    """
+
+    reviewable = InMemoryReviewable()
+
+    sample_patch = re.sub("From: .*", f'From: "{author}"', sample_patch)
+    sample_patch = re.sub(
+        "Subject: .*", "Subject: no reviewers in subject", sample_patch
+    )
+    monkeypatch.setattr("sys.stdin", io.StringIO(sample_patch))
+    patch_source = StdinPatchSource()
+
+    rules_data = {
+        "rules": [
+            {
+                "id": "test_assign_reviewers_no_author",
+                "name": "test_assign_reviewers_no_author",
+                "conditions": [
+                    {
+                        "type": "differential-affected-files",
+                        "operator": "matches-regexp",
+                        "value": r".*$",
+                    }
+                ],
+                "actions": [
+                    {
+                        "type": "add-reviewers",
+                        "reviewers": [
+                            {"target": "author", "is_group": False},
+                            {"target": "reviewers-rotation", "is_group": True},
+                        ],
+                    }
+                ],
+            },
+        ],
+        "groups": {
+            "reviewers-rotation": {"members": ["author"]},
+        },
+        "github_users": {
+            "AUthor": {"username": "Alice-Uthor"},
+        },
+    }
+    rules = Rules(rules_data)
+    resolver = MappingUserResolver(group_prefix="", user_map=rules_data["github_users"])
+
+    assign_reviewers(
+        reviewable,
+        patch_source,
+        rules,
+        resolver=resolver,
+        strategy=RoundRobinStrategy(),
+    )
+
+    assert reviewable.reviewers == expected_reviewers

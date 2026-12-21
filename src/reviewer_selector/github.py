@@ -188,8 +188,14 @@ class GitHubPatchSource(PatchSource):
         resp.raise_for_status()
         return resp.text
 
+    @property
     @override
-    def get_patch_subject(self) -> str:
+    def authors(self) -> Collection[str]:
+        return self._pr.authors
+
+    @property
+    @override
+    def subject(self) -> str:
         return self._pr.metadata.get("title", "")
 
 
@@ -224,7 +230,8 @@ class GitHubReviewable(Reviewable):
         if reviews_json := self._pr.authenticated_api_request("/reviews"):
             for review in reviews_json:
                 reviewer = review.get("user", {}).get("login")
-                if reviewer:
+                # Ignore self-reviews.
+                if reviewer and reviewer not in self._pr.authors:
                     reviewers.add(UserReviewer(reviewer))
 
         return reviewers
@@ -539,6 +546,10 @@ class GitHubPR(GitHubApiObject):
         self.pr_url = pr_url
 
         self._default_rules = default_rules or Rules({})
+
+    @property
+    def authors(self) -> Collection[str]:
+        return [self.metadata.get("user", {}).get("login", "")]
 
     @cached_property
     def rules(self) -> Rules:
