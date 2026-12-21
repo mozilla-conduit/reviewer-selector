@@ -231,6 +231,7 @@ def test_github_repo_added(
 
     rules_resp = requests.Response()
     rules_resp.status_code = 404
+    rules_resp.encoding = "utf-8"
     mock_fetch_rules.return_value = rules_resp
 
     mock_patch.return_value = sample_diff
