@@ -72,7 +72,6 @@ class Rule(BaseModel):
             context.errors.append("No supported condition")
             return False
 
-
         try:
             return op_map[self.condition_mode](m for m in matches if m is not None)
         except KeyError:

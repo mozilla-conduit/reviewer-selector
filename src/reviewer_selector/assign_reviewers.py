@@ -23,6 +23,7 @@ def assign_reviewers(
     rules: Rules,
     *,
     extra_info: list[str] | None = None,
+    no_report: bool = False,
     repos: set[str] | None = None,
     resolver: UserResolver | None = None,
     strategy: Strategy | None = None,
@@ -83,7 +84,10 @@ def assign_reviewers(
         logger.exception("Error adding new reviewers")
         status = AddReviewersStatus(0, False)
 
-    report_status(reviewable, status, reviewers, rules.errors, extra_info=extra_info)
+    if not no_report:
+        report_status(
+            reviewable, status, reviewers, rules.errors, extra_info=extra_info
+        )
 
     return reviewers
 
