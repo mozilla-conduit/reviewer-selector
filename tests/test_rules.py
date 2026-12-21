@@ -14,6 +14,7 @@ from reviewer_selector.rules import (
     Rule,
     RuleAction,
     RuleCondition,
+    RuleConditionMode,
     RuleContext,
     Rules,
     RulesData,
@@ -27,6 +28,7 @@ def test_rule():
         "author": "dkl_admin",
         "status": "active",
         "type": "differential-revision",
+        "condition_mode": "all",
         "conditions": [
             {
                 "type": "differential-affected-files",
@@ -75,6 +77,7 @@ def test_rule():
     assert rule.author == rule_data["author"]
     assert rule.status == rule_data["status"]
     assert rule.type == rule_data["type"]
+    assert rule.condition_mode == RuleConditionMode.ALL
 
     assert len(rule.conditions) == len(rule_data["conditions"])
     assert rule.conditions[0].type == ConditionType.DIFFERENTIAL_AFFECTED_FILES
@@ -106,6 +109,7 @@ def test_rule_defaults():
     assert rule.author == "no author"
     assert rule.status == "no status"
     assert rule.type == "no type"
+    assert rule.condition_mode == RuleConditionMode.ALL
 
     assert len(rule.conditions) == 0
     assert len(rule.actions) == 0
@@ -140,6 +144,53 @@ def test_rules_length(rules: RulesData):
     assert bool(Rules(rules)) == bool(rules), (
         "Truthyness of Rules doesn't match underlying data"
     )
+
+
+@pytest.mark.parametrize(
+    "mode, context_paths, expected_match",
+    (
+        ("all", (), False),
+        ("all", ("/first/",), False),
+        ("all", ("/second/",), False),
+        ("all", ("/first/", "/second/"), True),
+        ("any", (), False),
+        ("any", ("/first/",), True),
+        ("any", ("/second/",), True),
+        ("any", ("/first/", "/second/"), True),
+    ),
+)
+def test_rule_condition_mode(mode: str, context_paths: list[str], expected_match: bool):
+    path_patterns = ["^/first/", "^/second/"]
+    rule_data = {
+        "id": "test_rule_condition_mode",
+        "condition_mode": mode,
+        "conditions": [
+            {
+                "type": "differential-affected-files",
+                "operator": "matches-regexp",
+                "value": pattern,
+            }
+            for pattern in path_patterns
+        ],
+        "actions": [
+            {
+                "type": "add-reviewers",
+                "reviewers": [
+                    {
+                        "target": "webdriver-reviewers-rotation",
+                        "blocking": True,
+                        "is_group": True,
+                    }
+                ],
+            },
+        ],
+    }
+    rule = Rule(**rule_data)
+
+    context = RuleContext(repos=[], changed_files=list(context_paths))
+
+    match = rule.conditions_match(context)
+    assert match == expected_match
 
 
 # ConditionOperator matching.
@@ -807,6 +858,24 @@ def test_rule_respects_repo_filter(sample_rules_data: dict):
     reviewers = list(rules.collect_reviewers(patch, ["firefox-autoland"]))
 
     assert UserReviewer("jsmith") in reviewers
+
+
+def test_rule_collect_condition_mode_any(sample_rules_data: dict):
+    rules = Rules(sample_rules_data)
+    patch = mock.MagicMock()
+    patch.get_changed_files = lambda: ["locales/en/messages.ftl"]
+
+    reviewers = list(rules.collect_reviewers(patch, []))
+
+    assert GroupReviewer("ent:fluent-reviewers") in reviewers, "H3 should fire for ftl"
+
+    patch.get_changed_files = lambda: ["/locales/en/messages.not-ftl-at-all"]
+
+    reviewers = list(rules.collect_reviewers(patch, []))
+
+    assert GroupReviewer("ent:fluent-reviewers") in reviewers, (
+        "H3 should fire for not-ftl-at-all"
+    )
 
 
 def test_rule_excludes_non_matching_repo(sample_rules_data: dict):

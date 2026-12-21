@@ -8,6 +8,7 @@ from requests.exceptions import HTTPError
 from reviewer_selector import (
     GroupReviewer,
     Reviewable,
+    Reviewer,
     RoundRobinStrategy,
     Rules,
     StdinPatchSource,
@@ -183,7 +184,7 @@ def test_assign_reviewers_no_author(
     monkeypatch: pytest.MonkeyPatch,
     sample_patch: str,
     author: str,
-    expected_reviewers: set[GroupReviewer],
+    expected_reviewers: set[Reviewer],
 ):
     """Test that reviewer selection and rotation don't assign the author as reviewer.
 

@@ -23,12 +23,18 @@ class RuleContext(BaseModel):
     errors: list[str] = Field(default_factory=list)
 
 
+class RuleConditionMode(str, Enum):
+    ALL = "all"
+    ANY = "any"
+
+
 class Rule(BaseModel):
     id: str
     name: str = Field(default="no name")
     author: str = Field(default="no author")
     status: str = Field(default="no status")
     type: str = Field(default="no type")
+    condition_mode: RuleConditionMode = RuleConditionMode.ALL
     conditions: list[RuleCondition] = Field(default_factory=list)
     actions: list[RuleAction] = Field(default_factory=list)
 
@@ -41,6 +47,11 @@ class Rule(BaseModel):
         If some conditions are unsupported, ignore them. If only unsupported conditions
         are present, consider it a failure.
         """
+        op_map = {
+            RuleConditionMode.ANY: any,
+            RuleConditionMode.ALL: all,
+        }
+
         # Check repos first because it's cheap.
         # Also, this prevents all-invalid-but-repo rules from matching.
         repo_matches = [
@@ -60,7 +71,10 @@ class Rule(BaseModel):
             context.errors.append("No supported condition")
             return False
 
-        return all(m for m in matches if m is not None)
+        try:
+            return op_map[self.condition_mode](m for m in matches if m is not None)
+        except KeyError:
+            raise ValueError("Unknown condition_mode {condition_mode}")
 
 
 class ConditionType(str, Enum):
