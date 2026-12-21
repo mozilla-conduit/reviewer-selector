@@ -2,12 +2,11 @@ import json
 import logging
 from collections import defaultdict
 from collections.abc import Collection, Iterable, Mapping, MutableMapping, Sized
-from dataclasses import field
 from enum import Enum
 from typing import Any, ClassVar, Self
 
 import regex
-from pydantic import BaseModel, model_validator
+from pydantic import BaseModel, Field, model_validator
 
 from reviewer_selector.patch import Patch
 from reviewer_selector.review import GroupReviewer, Reviewer, UserReviewer
@@ -21,7 +20,7 @@ logger = logging.getLogger(__name__)
 class RuleContext(BaseModel):
     repos: set[str]
     changed_files: set[str]
-    errors: list[str] = field(default_factory=list)
+    errors: list[str] = Field(default_factory=list)
 
 
 class RuleConditionMode(str, Enum):
@@ -31,13 +30,13 @@ class RuleConditionMode(str, Enum):
 
 class Rule(BaseModel):
     id: str
-    name: str = field(default="no name")
-    author: str = field(default="no author")
-    status: str = field(default="no status")
-    type: str = field(default="no type")
+    name: str = Field(default="no name")
+    author: str = Field(default="no author")
+    status: str = Field(default="no status")
+    type: str = Field(default="no type")
     condition_mode: RuleConditionMode = RuleConditionMode.ALL
-    conditions: list[RuleCondition] = field(default_factory=list)
-    actions: list[RuleAction] = field(default_factory=list)
+    conditions: list[RuleCondition] = Field(default_factory=list)
+    actions: list[RuleAction] = Field(default_factory=list)
 
     def conditions_match(
         self,
@@ -278,7 +277,7 @@ class RuleCondition(BaseModel):
 
 class RuleAction(BaseModel):
     type: ActionType
-    reviewers: list[ActionReviewer] | None = field(default=None)
+    reviewers: list[ActionReviewer] | None = Field(default=None)
 
     @model_validator(mode="after")
     def validate_reviewers(self) -> Self:
