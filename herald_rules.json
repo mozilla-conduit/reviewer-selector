@@ -3456,7 +3456,7 @@
     },
     {
       "id": "H238",
-      "name": "Blocked by Mozperftest Reviewers",
+      "name": "Needs review by Mozperftest Reviewers",
       "author": "dkl_admin",
       "status": "active",
       "type": "differential-revision",
@@ -3497,7 +3497,7 @@
           "reviewers": [
             {
               "target": "mozperftest-reviewers",
-              "blocking": true,
+              "blocking": false,
               "is_group": true
             }
           ]
@@ -6781,10 +6781,12 @@
       "id": "tabbrowser-reviewers",
       "display_name": "tabbrowser-reviewers",
       "members": [
+        "daniellegraham",
         "dao",
         "jsudiaman",
         "jswinarton",
         "kcochrane",
+        "kpatenio",
         "niklas",
         "nsharpley",
         "sclements",
@@ -7388,6 +7390,10 @@
     "dandarnell": {
       "username": "dandarnell",
       "user_id": 60531668
+    },
+    "daniellegraham": {
+      "username": "hidanielle",
+      "user_id": 3442376
     },
     "dao": {
       "username": "daogottwald",
@@ -8791,10 +8797,10 @@
     }
   ],
   "metadata": {
-    "extracted_at": "2026-12-14T04:18:21.550190Z",
+    "extracted_at": "2026-12-21T04:14:45.610480Z",
     "total_rules": 119,
     "total_groups": 130,
-    "total_users_resolved": 342,
+    "total_users_resolved": 343,
     "total_users_unresolved": 36,
     "phabricator_instance": "phabricator.services.mozilla.com",
     "scrape_status": {
