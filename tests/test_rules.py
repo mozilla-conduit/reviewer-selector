@@ -121,29 +121,93 @@ def test_rule_action_validation():
 
 
 @pytest.mark.parametrize(
-    "rules",
+    "rules_data, expected_length",
     (
-        ({}),
+        ({}, 0),
+        ({"rules": []}, 0),
         (
             {
-                "rules": {
-                    "id": "test_no_repo_flag_always_matches",
-                    "name": "test_no_repo_flag_always_matches",
-                    "conditions": [
-                        {"type": "repository", "value": ["firefox-autoland"]}
-                    ],
-                }
-            }
+                "rules": [
+                    {
+                        "id": "test_no_repo_flag_always_matches",
+                        "name": "test_no_repo_flag_always_matches",
+                        "conditions": [
+                            {
+                                "type": "repository",
+                                "operator": "is-any-of",
+                                "value": ["firefox-autoland"],
+                            }
+                        ],
+                    },
+                    {
+                        "id": "test_no_repo_flag_always_matches2",
+                        "name": "test_no_repo_flag_always_matches2",
+                        "conditions": [
+                            {
+                                "type": "repository",
+                                "operator": "is-any-of",
+                                "value": ["firefox-autoland"],
+                            }
+                        ],
+                    },
+                    {
+                        "id": "test_no_repo_flag_always_matches_invalid",
+                        "name": "test_no_repo_flag_always_matches_invalid",
+                        "conditions": [
+                            {
+                                "type": "repository",
+                                "value": ["firefox-autoland"],
+                            }
+                        ],
+                    },
+                ]
+            },
+            2,
         ),
     ),
 )
-def test_rules_length(rules: RulesData):
-    assert len(Rules(rules)) == len(rules), (
+def test_rules_length(rules_data: RulesData, expected_length):
+    rules = Rules(rules_data)
+
+    assert len(rules) == expected_length, (
         "Length of Rules doesn't match underlying data"
     )
-    assert bool(Rules(rules)) == bool(rules), (
+    assert bool(rules) == (expected_length != 0), (
         "Truthyness of Rules doesn't match underlying data"
     )
+
+
+def test_rules_get():
+    rules_data = {
+        "rules": [
+            {
+                "id": "test_rules_get",
+                "name": "test_rules_get",
+                "conditions": [
+                    {
+                        "type": "repository",
+                        "operator": "is-any-of",
+                        "value": ["firefox-autoland"],
+                    }
+                ],
+            },
+        ]
+    }
+    rules = Rules(rules_data)
+
+    with pytest.raises(KeyError):
+        rules["non_existent"]
+
+    assert rules.get("non_existent") is None, (
+        "Should have gotten None for non-existent rule"
+    )
+    assert rules.get("non_existent", "default") == "default", (
+        "Should have gotten specified default for non-existent rule"
+    )
+
+    rule = rules["test_rules_get"]
+    assert rule, "Should have gotten something for existing rule"
+    assert isinstance(rule, Rule), "Existing rule should be a Rule"
 
 
 @pytest.mark.parametrize(
@@ -492,6 +556,76 @@ def test_rule_multiple_repos_in_flag():
     match = rule.conditions_match(context)
     assert match, "One of the multiple repos should match"
     assert not context.errors, "No error should have been reported"
+
+
+@pytest.mark.parametrize(
+    "repo, expected_match", (("firefox-autoland", True), ("comm-central", False))
+)
+def test_rules_herald_matches(repo: str, expected_match: bool):
+    rules_data = {
+        "rules": [
+            {
+                "id": "test_rules_herald_matches",
+                "name": "test_multiple_repos_in_flag",
+                "conditions": [
+                    {
+                        "type": "herald-rule",
+                        "operator": "matches",
+                        "value": ["test_rules_herald_matches_sub"],
+                    }
+                ],
+            },
+            {
+                "id": "test_rules_herald_matches_sub",
+                "name": "test_multiple_repos_in_flag",
+                "conditions": [
+                    {
+                        "type": "repository",
+                        "operator": "is-any-of",
+                        "value": ["firefox-autoland"],
+                    }
+                ],
+            },
+        ]
+    }
+    rules = Rules(rules_data)
+    context = RuleContext(
+        repos=[repo],
+        changed_files=["some-file"],
+        rules=rules,
+    )
+    match = rules["test_rules_herald_matches"].conditions_match(context)
+    assert match == expected_match, "Unexpected sub-herald rule result"
+
+
+def test_rules_herald_missing(caplog: pytest.LogCaptureFixture):
+    rules_data = {
+        "rules": [
+            {
+                "id": "test_rules_herald_matches",
+                "name": "test_multiple_repos_in_flag",
+                "conditions": [
+                    {
+                        "type": "herald-rule",
+                        "operator": "matches",
+                        "value": ["test_rules_herald_matches_sub"],
+                    }
+                ],
+            },
+        ]
+    }
+    rules = Rules(rules_data)
+    context = RuleContext(
+        repos=["firefox-autoland"],
+        changed_files=["some-file"],
+        rules=rules,
+    )
+    assert rules["test_rules_herald_matches"].conditions_match(context) == False, (
+        "Rule with missing sub-rule should not match"
+    )
+    assert "test_rules_herald_matches_sub" in caplog.text, (
+        "Missing rule should be mentioned in the logs"
+    )
 
 
 # File condition matching.

@@ -53,9 +53,7 @@ def cli() -> None:
 
     # Default parameters that always work.
     patch_source = StdinPatchSource()
-    resolver = MappingUserResolver(
-        args.group_prefix, rules.get_rules().get("github_users", {})
-    )
+    resolver = MappingUserResolver(args.group_prefix, rules.user_map)
     reviewable = StdoutReviewable(args.reviewer_separator)
 
     # Override the parameters based on context.
@@ -268,7 +266,7 @@ def create_github_objects(
 
     Note: the repos_to_update may get updated based on information on the PR.
     """
-    ghpr = GitHubPR(args.pr_url, default_rules)
+    ghpr = GitHubPR(args.pr_url, default_rules.user_map)
 
     repo_branch = f"{ghpr.repository}-{ghpr.target_branch_name}"
     logger.info(

@@ -622,6 +622,10 @@ def mocked_github_request(
         "https://api.github.com/repos/mozilla-conduit/reviewer-selector/pulls/18/reviews",
         text="[]",
     )
+    mock.herald_rules_get = mock.get(
+        "https://github.com/mozilla-conduit/reviewer-selector/raw/refs/heads/test-branch/herald_rules.json",
+        status_code=404,
+    )
     return mock
 
 

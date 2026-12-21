@@ -2,12 +2,14 @@ import itertools
 import logging
 import sys
 from abc import ABCMeta, abstractmethod
-from collections.abc import Iterable, Mapping
+from collections.abc import Iterable
 from dataclasses import dataclass, field, replace
 from functools import cached_property
 from typing import Any, Self, override
 
 logger = logging.getLogger(__name__)
+
+from reviewer_selector.types import UserMap
 
 
 @dataclass(frozen=True)
@@ -256,9 +258,6 @@ class UserResolver(metaclass=ABCMeta):
     @abstractmethod
     def invert_name(self, reviewer_name: str) -> str:
         """Invert the mapping on a given reviewer name."""
-
-
-UserMap = Mapping[str, Mapping[str, str]]
 
 
 class MappingUserResolver(UserResolver):

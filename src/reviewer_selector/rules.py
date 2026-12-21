@@ -2,15 +2,16 @@ import json
 import logging
 from collections import defaultdict
 from collections.abc import Collection, Iterable, Mapping, MutableMapping, Sized
-from dataclasses import field
 from enum import Enum
+from functools import cached_property
 from typing import Any, ClassVar, Self
 
 import regex
-from pydantic import BaseModel, model_validator
+from pydantic import BaseModel, ConfigDict, Field, model_validator
 
 from reviewer_selector.patch import Patch
 from reviewer_selector.review import GroupReviewer, Reviewer, UserReviewer
+from reviewer_selector.types import UserMap
 
 RulesData = Mapping[str, Any]
 RulesErrors = MutableMapping[str, list[str]]
@@ -19,9 +20,12 @@ logger = logging.getLogger(__name__)
 
 
 class RuleContext(BaseModel):
+    model_config = ConfigDict(arbitrary_types_allowed=True)
+
     repos: set[str]
     changed_files: set[str]
-    errors: list[str] = field(default_factory=list)
+    rules: Rules = Field(default_factory=lambda _: Rules({}))
+    errors: list[str] = Field(default_factory=list)
 
 
 class RuleConditionMode(str, Enum):
@@ -31,13 +35,13 @@ class RuleConditionMode(str, Enum):
 
 class Rule(BaseModel):
     id: str
-    name: str = field(default="no name")
-    author: str = field(default="no author")
-    status: str = field(default="no status")
-    type: str = field(default="no type")
+    name: str = Field(default="no name")
+    author: str = Field(default="no author")
+    status: str = Field(default="no status")
+    type: str = Field(default="no type")
     condition_mode: RuleConditionMode = RuleConditionMode.ALL
-    conditions: list[RuleCondition] = field(default_factory=list)
-    actions: list[RuleAction] = field(default_factory=list)
+    conditions: list[RuleCondition] = Field(default_factory=list)
+    actions: list[RuleAction] = Field(default_factory=list)
 
     def conditions_match(
         self,
@@ -261,6 +265,15 @@ class RuleCondition(BaseModel):
                 context.repos, self.value, context
             )
 
+        if self.type == ConditionType.HERALD_RULE:
+            try:
+                return all(
+                    context.rules[r].conditions_match(context) for r in self.value
+                )
+            except KeyError as exc:
+                logger.exception(f"Sub-Herald rule not found: {exc!s}")  # noqa: TRY401
+                return False
+
         if self.type == ConditionType.DIFFERENTIAL_AFFECTED_FILES:
             return self.operator.apply(context.changed_files, self.value, context)
 
@@ -278,7 +291,7 @@ class RuleCondition(BaseModel):
 
 class RuleAction(BaseModel):
     type: ActionType
-    reviewers: list[ActionReviewer] | None = field(default=None)
+    reviewers: list[ActionReviewer] | None = Field(default=None)
 
     @model_validator(mode="after")
     def validate_reviewers(self) -> Self:
@@ -312,30 +325,41 @@ class ActionReviewer(BaseModel):
 
 
 class Rules(Sized):
-    """Representation of Phabricator Herald Rules."""
+    """Representation of Phabricator Herald Rules.
+
+    This can be directly subscripted by rule-id, returning the related Rule.
+    """
 
     errors: RulesErrors
 
-    _rules: RulesData
+    _raw_rules: RulesData
 
     def __init__(self, rules: RulesData):
-        self._rules = rules
+        self._raw_rules = rules
         self.errors = defaultdict(list)
 
     def __len__(self) -> int:
         """Forward length queries to the underlying data.
 
         This allows an empty Rule-set to be falsey."""
+        return len(self.rules)
 
-        return len(self._rules)
+    def __getitem__(self, subscript: str) -> Rule:
+        """Forward subscription  queries to the underlying data."""
+        return self.rules[subscript]
+
+    def get(self, key: Any, default: Any = None) -> Rule:
+        """Forward get queries to the underlying data."""
+        return self.rules.get(key, default)
 
     @classmethod
     def from_file(cls, rules_file: str) -> Self:
         with open(rules_file) as f:
             return cls(json.load(f))
 
-    def get_rules(self) -> RulesData:
-        return self._rules
+    @property
+    def user_map(self) -> UserMap:
+        return self._raw_rules.get("github_users", {})
 
     def collect_reviewers(
         self,
@@ -360,14 +384,8 @@ class Rules(Sized):
                 "No repositories specified, repository filters will be ignored."
             )
 
-        for rule_data in self._rules.get("rules", []):
-            try:
-                rule = Rule(**rule_data)
-            except ValueError:
-                logger.exception(f"Invalid rule {rule_data}")
-                continue
-
-            context = RuleContext(repos=repos, changed_files=changed_files)
+        for rule in self.rules.values():
+            context = RuleContext(repos=repos, changed_files=changed_files, rules=self)
 
             if rule.conditions_match(context):
                 logger.info(f"Rule {rule.id} ({rule.name}) matches")
@@ -385,12 +403,25 @@ class Rules(Sized):
 
         return set(reviewers.values())
 
+    @cached_property
+    def rules(self) -> Mapping[str, Rule]:
+        rules = {}
+        for rule_data in self._raw_rules.get("rules", []):
+            try:
+                rule = Rule(**rule_data)
+            except ValueError:
+                logger.exception(f"Invalid rule {rule_data}")
+                continue
+            rules[rule.id] = rule
+
+        return rules
+
     def populate_groups(self, reviewers: Iterable[Reviewer]) -> set[Reviewer]:
         """Populate members attribute of GroupReviewers based on the Rule-set."""
         # We need a dict so we can access and update existing entries.
         rdict = {r: r for r in reviewers}
 
-        rules_groups = self.get_rules().get("groups", {})
+        rules_groups = self._raw_rules.get("groups", {})
 
         updated_reviewers = {}
         for group in rdict:
