@@ -313,7 +313,10 @@ class ActionReviewer(BaseModel):
 
 
 class Rules(Sized):
-    """Representation of Phabricator Herald Rules."""
+    """Representation of Phabricator Herald Rules.
+
+    This can be directly subscripted by rule-id, returning the related Rule.
+    """
 
     errors: RulesErrors
 
@@ -328,6 +331,14 @@ class Rules(Sized):
 
         This allows an empty Rule-set to be falsey."""
         return len(self.rules)
+
+    def __getitem__(self, subscript: str) -> Rule:
+        """Forward subscription  queries to the underlying data."""
+        return self.rules[subscript]
+
+    def get(self, key: Any, default: Any = None) -> Rule:
+
+        return self.rules.get(key, default)
 
     @classmethod
     def from_file(cls, rules_file: str) -> Self:
