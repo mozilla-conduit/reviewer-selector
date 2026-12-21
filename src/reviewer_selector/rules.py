@@ -7,7 +7,7 @@ from functools import cached_property
 from typing import Any, ClassVar, Self
 
 import regex
-from pydantic import BaseModel, Field, model_validator
+from pydantic import BaseModel, ConfigDict, Field, model_validator
 
 from reviewer_selector.patch import Patch
 from reviewer_selector.review import GroupReviewer, Reviewer, UserReviewer
@@ -20,8 +20,11 @@ logger = logging.getLogger(__name__)
 
 
 class RuleContext(BaseModel):
+    model_config = ConfigDict(arbitrary_types_allowed=True)
+
     repos: set[str]
     changed_files: set[str]
+    rules: Rules = Field(default_factory=lambda _: Rules({}))
     errors: list[str] = Field(default_factory=list)
 
 
@@ -262,6 +265,15 @@ class RuleCondition(BaseModel):
                 context.repos, self.value, context
             )
 
+        if self.type == ConditionType.HERALD_RULE:
+            try:
+                return all(
+                    context.rules[r].conditions_match(context) for r in self.value
+                )
+            except KeyError as exc:
+                logger.exception(f"Sub-Herald rule not found: {exc!s}")  # noqa: TRY401
+                return False
+
         if self.type == ConditionType.DIFFERENTIAL_AFFECTED_FILES:
             return self.operator.apply(context.changed_files, self.value, context)
 
@@ -337,7 +349,7 @@ class Rules(Sized):
         return self.rules[subscript]
 
     def get(self, key: Any, default: Any = None) -> Rule:
-
+        """Forward get queries to the underlying data."""
         return self.rules.get(key, default)
 
     @classmethod
@@ -373,7 +385,7 @@ class Rules(Sized):
             )
 
         for rule in self.rules.values():
-            context = RuleContext(repos=repos, changed_files=changed_files)
+            context = RuleContext(repos=repos, changed_files=changed_files, rules=self)
 
             if rule.conditions_match(context):
                 logger.info(f"Rule {rule.id} ({rule.name}) matches")
