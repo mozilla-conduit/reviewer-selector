@@ -218,6 +218,7 @@ class GithubDouble(Mocker):
         resp.request = request
         resp.url = request.url
         resp.status_code = status_code
+        resp.encoding = "utf-8"
         resp._content = content
 
         if error_reason:

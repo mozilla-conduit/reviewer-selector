@@ -16,6 +16,8 @@ from reviewer_selector.utils import get_http_session
 
 logger = logging.getLogger(__name__)
 
+PHABRICATOR_TOKEN_RE = re.compile(r"api-[A-Za-z0-9]{28}")
+
 
 class PhabricatorPatchSource(PatchSource):
     """A PatchSource to provide Patch data from a Phabricator revision."""
@@ -330,6 +332,9 @@ class PhabricatorReviewable(Reviewable):
 class PhabricatorRevision:
     PHAB_URL_RE = re.compile(r"(?P<base_url>https?://[^/]+)/(?P<revision>D\d+)")
 
+    class RevisionNotFound(Exception):
+        pass
+
     Status = PhabricatorRevisionStatus
 
     revision_url: str
@@ -380,8 +385,14 @@ class PhabricatorRevision:
     ) -> Self:
 
         phab = cls._build_phab_client(base_url, api_token)
-        revision_data = _fetch_revision_data(phab, phid=revision_phid)
-        revision_url = phab.expect(revision_data, "data", 0, "fields", "uri")
+        result = _fetch_revision_data(phab, phid=revision_phid)
+        revision_data = phab.single(result, "data", none_when_empty=True)
+        if not revision_data:
+            raise cls.RevisionNotFound(
+                f"Phabricator revision for phid {revision_phid} not found."
+            )
+
+        revision_url = phab.expect(revision_data, "fields", "uri")
 
         return cls(revision_url, api_token=api_token, phab=phab, phid=revision_phid)
 

@@ -3,15 +3,16 @@ import logging
 import os
 import sys
 from functools import lru_cache
+from time import sleep
 from typing import Any
 
 import sentry_sdk
 
 from reviewer_selector.assign_reviewers import assign_reviewers
-from reviewer_selector.consts import version
+from reviewer_selector.consts import PHAB_SECURE_WAIT_DELAY_SECONDS, version
 from reviewer_selector.github import GitHubPR
 from reviewer_selector.patch import PatchSource, StdinPatchSource
-from reviewer_selector.phabricator import PhabricatorRevision
+from reviewer_selector.phabricator import PHABRICATOR_TOKEN_RE, PhabricatorRevision
 from reviewer_selector.review import (
     MappingUserResolver,
     Reviewable,
@@ -40,11 +41,7 @@ def cli() -> None:
 
     logger.info(f"reviewer-selector v{version}")
 
-    if sentry_dsn := get_sentry_dsn(args):
-        sentry_sdk.init(
-            dsn=sentry_dsn,
-            send_default_pii=True,
-        )
+    setup_sentry(args)
 
     rules = Rules.from_file(args.rules_file)
 
@@ -178,12 +175,44 @@ def parse_args() -> argparse.Namespace:
     return parser.parse_args()
 
 
-def get_sentry_dsn(args) -> str | None:
+def setup_sentry(args: argparse.Namespace):
+    if sentry_dsn := get_sentry_dsn(args):
+        sentry_sdk.init(
+            dsn=sentry_dsn,
+            data_collection={
+                "stack_frame_variables": {
+                    "mode": "denylist",
+                },
+            },
+            before_send=scrub_event,
+            before_send_span=scrub_event,
+        )
+
+
+def get_sentry_dsn(args: argparse.Namespace) -> str | None:
     dsn = get_env_secret(args, "SENTRY_DSN")
     if dsn:
         return dsn
 
     logger.warning("Exceptions will not be reported")
+
+
+def scrub_event(event: dict[str, Any], hint: dict[str, Any]) -> dict[str, Any]:
+    """Scrub specific sensitive information from Sentry events."""
+    return scrub_phabricator_tokens(event)
+
+
+def scrub_phabricator_tokens(value: Any) -> Any:
+    """Recursively scrub Phabricator tokens from arbitrary data structures."""
+    if isinstance(value, str):
+        return PHABRICATOR_TOKEN_RE.sub(
+            sentry_sdk.utils.SENSITIVE_DATA_SUBSTITUTE, value
+        )
+    if isinstance(value, dict):
+        return {k: scrub_phabricator_tokens(v) for k, v in value.items()}
+    if isinstance(value, (list, tuple)):
+        return type(value)(scrub_phabricator_tokens(v) for v in value)
+    return value
 
 
 def create_phabricator_objects(
@@ -204,9 +233,21 @@ def create_phabricator_objects(
         logger.debug(
             f"Resolving Revision PHID {args.phabricator_revision_phid} at {phab_base_url} ..."
         )
-        phabrev = PhabricatorRevision.from_phid(
-            phab_base_url, args.phabricator_revision_phid, phabricator_api_token
-        )
+        try:
+            phabrev = PhabricatorRevision.from_phid(
+                phab_base_url, args.phabricator_revision_phid, phabricator_api_token
+            )
+
+        except PhabricatorRevision.RevisionNotFound:
+            logger.info(
+                f"Revision PHID {args.phabricator_revision_phid} not found, "
+                + "waiting for phab-bot to publish it ..."
+            )
+            sleep(PHAB_SECURE_WAIT_DELAY_SECONDS)
+
+            phabrev = PhabricatorRevision.from_phid(
+                phab_base_url, args.phabricator_revision_phid, phabricator_api_token
+            )
 
     else:
         phabrev = PhabricatorRevision(
@@ -255,6 +296,12 @@ def create_github_objects(
         f"PR URL provided ({args.pr_url}); using GitHub adapters for {repo_branch} ..."
     )
     repos_to_update.add(repo_branch)
+    if ghpr.target_branch_name not in ["main", "master", "develop", "staging"]:
+        logger.info(
+            f"Target is not a default branch. Assuming stacked PR, and considering rules for {repo_branch} ..."
+        )
+        repo_main = f"{ghpr.repository}-main"
+        repos_to_update.add(repo_main)
 
     # Override rules with in-tree file if present.
     rules = ghpr.rules or default_rules

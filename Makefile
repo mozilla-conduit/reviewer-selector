@@ -17,6 +17,10 @@ format:
 requirements:
 	uv lock
 
+.PHONY: upgrade-requirements
+upgrade-requirements:
+	uv lock --upgrade --exclude-newer $(shell date -I -d '7 days ago')
+
 .PHONY: test
 test: ARGS_TESTS?=
 test:

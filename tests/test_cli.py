@@ -231,6 +231,7 @@ def test_github_repo_added(
 
     rules_resp = requests.Response()
     rules_resp.status_code = 404
+    rules_resp.encoding = "utf-8"
     mock_fetch_rules.return_value = rules_resp
 
     mock_patch.return_value = sample_diff
@@ -248,6 +249,9 @@ def test_github_repo_added(
 
     assert "reviewer-selector-test-branch" in mock_collect_reviewers.call_args[0][1], (
         "The GitHub repo name was not passed to the Rules.collect_reviewers method"
+    )
+    assert "reviewer-selector-main" in mock_collect_reviewers.call_args[0][1], (
+        "The GitHub main branch was not passed to the Rules.collect_reviewers method"
     )
 
 
@@ -717,6 +721,40 @@ def test_phabricator_revision(
     assert first_tx[0] == "reviewers.add", "First transaction should be reviewers.add"
     assert set(first_tx[1]) == {"PHID-PROJ-0", "PHID-PROJ-1"}, (
         "reviewer.add transaction should add two reviewers"
+    )
+
+
+@mock.patch("reviewer_selector.cli.PHAB_SECURE_WAIT_DELAY_SECONDS")
+@mock.patch("reviewer_selector.phabricator.PhabricatorRevision.from_phid")
+@pytest.mark.usefixtures(
+    "mock_phabricator_api_token",
+    "mock_phabricator_base_url",
+)
+def test_phabricator_from_phid_retry_sleep(
+    mock_phabrev_from_phid: mock.Mock,
+    mock_phad_wait_delay: mock.Mock,
+    tmp_path: pathlib.Path,
+    capsys: pytest.CaptureFixture,
+    sample_rules_data: dict[str, Any],
+):
+    rules_path = _write_rules(tmp_path / "rules.json", sample_rules_data)
+
+    mock_phabrev_from_phid.side_effect = PhabricatorRevision.RevisionNotFound()
+    mock_phad_wait_delay.return_value = 0
+
+    with pytest.raises(PhabricatorRevision.RevisionNotFound):
+        _run_cli(
+            [
+                "--phabricator-revision-phid",
+                "PHID-DREV-0",
+                rules_path,
+            ],
+            "",
+            capsys,
+        )
+
+    assert mock_phabrev_from_phid.call_count == 2, (
+        "PhabricatorRevision.from_phid should have been retried"
     )
 
 
