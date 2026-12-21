@@ -121,27 +121,58 @@ def test_rule_action_validation():
 
 
 @pytest.mark.parametrize(
-    "rules",
+    "rules_data, expected_length",
     (
-        ({}),
+        ({}, 0),
+        ({"rules": []}, 0),
         (
             {
-                "rules": {
-                    "id": "test_no_repo_flag_always_matches",
-                    "name": "test_no_repo_flag_always_matches",
-                    "conditions": [
-                        {"type": "repository", "value": ["firefox-autoland"]}
-                    ],
-                }
-            }
+                "rules": [
+                    {
+                        "id": "test_no_repo_flag_always_matches",
+                        "name": "test_no_repo_flag_always_matches",
+                        "conditions": [
+                            {
+                                "type": "repository",
+                                "operator": "is-any-of",
+                                "value": ["firefox-autoland"],
+                            }
+                        ],
+                    },
+                    {
+                        "id": "test_no_repo_flag_always_matches2",
+                        "name": "test_no_repo_flag_always_matches2",
+                        "conditions": [
+                            {
+                                "type": "repository",
+                                "operator": "is-any-of",
+                                "value": ["firefox-autoland"],
+                            }
+                        ],
+                    },
+                    {
+                        "id": "test_no_repo_flag_always_matches_invalid",
+                        "name": "test_no_repo_flag_always_matches_invalid",
+                        "conditions": [
+                            {
+                                "type": "repository",
+                                "value": ["firefox-autoland"],
+                            }
+                        ],
+                    },
+                ]
+            },
+            2,
         ),
     ),
 )
-def test_rules_length(rules: RulesData):
-    assert len(Rules(rules)) == len(rules), (
+def test_rules_length(rules_data: RulesData, expected_length):
+    rules = Rules(rules_data)
+
+    assert len(rules) == expected_length, (
         "Length of Rules doesn't match underlying data"
     )
-    assert bool(Rules(rules)) == bool(rules), (
+    assert bool(rules) == (expected_length != 0), (
         "Truthyness of Rules doesn't match underlying data"
     )
 
