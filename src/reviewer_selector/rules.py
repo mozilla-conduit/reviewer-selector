@@ -10,6 +10,7 @@ from pydantic import BaseModel, Field, model_validator
 
 from reviewer_selector.patch import Patch
 from reviewer_selector.review import GroupReviewer, Reviewer, UserReviewer
+from reviewer_selector.types import UserMap
 
 RulesData = Mapping[str, Any]
 RulesErrors = MutableMapping[str, list[str]]
@@ -315,10 +316,10 @@ class Rules(Sized):
 
     errors: RulesErrors
 
-    _rules: RulesData
+    _raw_rules: RulesData
 
     def __init__(self, rules: RulesData):
-        self._rules = rules
+        self._raw_rules = rules
         self.errors = defaultdict(list)
 
     def __len__(self) -> int:
@@ -326,15 +327,16 @@ class Rules(Sized):
 
         This allows an empty Rule-set to be falsey."""
 
-        return len(self._rules)
+        return len(self._raw_rules)
 
     @classmethod
     def from_file(cls, rules_file: str) -> Self:
         with open(rules_file) as f:
             return cls(json.load(f))
 
-    def get_rules(self) -> RulesData:
-        return self._rules
+    @property
+    def user_map(self) -> UserMap:
+        return self._raw_rules.get("github_users", {})
 
     def collect_reviewers(
         self,
@@ -359,7 +361,7 @@ class Rules(Sized):
                 "No repositories specified, repository filters will be ignored."
             )
 
-        for rule_data in self._rules.get("rules", []):
+        for rule_data in self._raw_rules.get("rules", []):
             try:
                 rule = Rule(**rule_data)
             except ValueError:
@@ -389,7 +391,7 @@ class Rules(Sized):
         # We need a dict so we can access and update existing entries.
         rdict = {r: r for r in reviewers}
 
-        rules_groups = self.get_rules().get("groups", {})
+        rules_groups = self._raw_rules.get("groups", {})
 
         updated_reviewers = {}
         for group in rdict:

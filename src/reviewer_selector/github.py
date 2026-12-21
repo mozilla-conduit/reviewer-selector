@@ -23,6 +23,7 @@ from reviewer_selector.review import (
 )
 from reviewer_selector.rules import Rules
 from reviewer_selector.taskcluster import tc_task_url
+from reviewer_selector.types import UserMap
 from reviewer_selector.utils import get_http_session
 
 logger = logging.getLogger(__name__)
@@ -529,10 +530,14 @@ class GitHubPR(GitHubApiObject):
 
     pr_number: int
 
-    # We need default rules if they exist, so we can apply default user-mapping.
-    _default_rules: Rules
+    _default_user_map: UserMap
 
-    def __init__(self, pr_url: str, default_rules: Rules | None = None):
+    def __init__(self, pr_url: str, user_map: UserMap | None = None):
+        """Create a wrapper for the specified GitHubPR.
+
+        If a user_map is provided, it will be used only if there are no in-tree
+        herald_rules overriding it.
+        """
         match = self.URL_RE.match(pr_url)
         if not match:
             raise ValueError(f"Can't parse GitHub PR URL from {pr_url}")
@@ -545,11 +550,17 @@ class GitHubPR(GitHubApiObject):
 
         self.pr_url = pr_url
 
-        self._default_rules = default_rules or Rules({})
+        self._default_user_map = user_map or {}
 
     @property
     def authors(self) -> Collection[str]:
         return [self.metadata.get("user", {}).get("login", "")]
+
+    @property
+    def user_map(self):
+        in_tree_rules = self.rules
+        in_tree_user_map = in_tree_rules.user_map
+        return in_tree_user_map or self._default_user_map or {}
 
     @cached_property
     def rules(self) -> Rules:
@@ -567,7 +578,7 @@ class GitHubPR(GitHubApiObject):
                 f"Error fetching in-tree rules, using default; {r.status_code=} {r.text=}"
             )
 
-        return self._default_rules
+        return Rules({})
 
     def fetch_rules(self) -> requests.Response:
         rules_url = self._blob_url("herald_rules.json")
@@ -593,7 +604,7 @@ class GitHubPR(GitHubApiObject):
     def user_resolver(self) -> UserResolver:
         return MappingUserResolver(
             group_prefix="",
-            user_map=self.rules.get_rules().get("github_users", {}),
+            user_map=self.user_map,
         )
 
     @cached_property
