@@ -48,6 +48,11 @@ class Rule(BaseModel):
         If some conditions are unsupported, ignore them. If only unsupported conditions
         are present, consider it a failure.
         """
+        op_map = {
+            RuleConditionMode.ANY: any,
+            RuleConditionMode.ALL: all,
+        }
+
         # Check repos first because it's cheap.
         # Also, this prevents all-invalid-but-repo rules from matching.
         repo_matches = [
@@ -67,15 +72,11 @@ class Rule(BaseModel):
             context.errors.append("No supported condition")
             return False
 
-        if self.condition_mode == "any":
-            op = any
-        elif self.condition_mode == "all":
-            op = all
-        else:
-            # We should never get here thanks to early validation.
-            raise ValueError("Unknown condition_mode {condition_mode}")
 
-        return op(m for m in matches if m is not None)
+        try:
+            return op_map[self.condition_mode](m for m in matches if m is not None)
+        except KeyError:
+            raise ValueError("Unknown condition_mode {condition_mode}")
 
 
 class ConditionType(str, Enum):
