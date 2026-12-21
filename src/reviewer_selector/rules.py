@@ -3,6 +3,7 @@ import logging
 from collections import defaultdict
 from collections.abc import Collection, Iterable, Mapping, MutableMapping, Sized
 from enum import Enum
+from functools import cached_property
 from typing import Any, ClassVar, Self
 
 import regex
@@ -326,8 +327,7 @@ class Rules(Sized):
         """Forward length queries to the underlying data.
 
         This allows an empty Rule-set to be falsey."""
-
-        return len(self._raw_rules)
+        return len(self.rules)
 
     @classmethod
     def from_file(cls, rules_file: str) -> Self:
@@ -361,13 +361,7 @@ class Rules(Sized):
                 "No repositories specified, repository filters will be ignored."
             )
 
-        for rule_data in self._raw_rules.get("rules", []):
-            try:
-                rule = Rule(**rule_data)
-            except ValueError:
-                logger.exception(f"Invalid rule {rule_data}")
-                continue
-
+        for rule in self.rules.values():
             context = RuleContext(repos=repos, changed_files=changed_files)
 
             if rule.conditions_match(context):
@@ -385,6 +379,19 @@ class Rules(Sized):
                 self.errors[rule.id].extend(context.errors)
 
         return set(reviewers.values())
+
+    @cached_property
+    def rules(self) -> Mapping[str, Rule]:
+        rules = {}
+        for rule_data in self._raw_rules.get("rules", []):
+            try:
+                rule = Rule(**rule_data)
+            except ValueError:
+                logger.exception(f"Invalid rule {rule_data}")
+                continue
+            rules[rule.id] = rule
+
+        return rules
 
     def populate_groups(self, reviewers: Iterable[Reviewer]) -> set[Reviewer]:
         """Populate members attribute of GroupReviewers based on the Rule-set."""
