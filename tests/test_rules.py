@@ -177,6 +177,39 @@ def test_rules_length(rules_data: RulesData, expected_length):
     )
 
 
+def test_rules_get():
+    rules_data = {
+        "rules": [
+            {
+                "id": "test_rules_get",
+                "name": "test_rules_get",
+                "conditions": [
+                    {
+                        "type": "repository",
+                        "operator": "is-any-of",
+                        "value": ["firefox-autoland"],
+                    }
+                ],
+            },
+        ]
+    }
+    rules = Rules(rules_data)
+
+    with pytest.raises(KeyError):
+        rules["non_existent"]
+
+    assert rules.get("non_existent") is None, (
+        "Should have gotten None for non-existent rule"
+    )
+    assert rules.get("non_existent", "default") == "default", (
+        "Should have gotten specified default for non-existent rule"
+    )
+
+    rule = rules["test_rules_get"]
+    assert rule, "Should have gotten something for existing rule"
+    assert isinstance(rule, Rule), "Existing rule should be a Rule"
+
+
 @pytest.mark.parametrize(
     "mode, context_paths, expected_match",
     (
