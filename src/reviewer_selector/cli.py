@@ -12,7 +12,7 @@ from reviewer_selector.assign_reviewers import assign_reviewers
 from reviewer_selector.consts import PHAB_SECURE_WAIT_DELAY_SECONDS, version
 from reviewer_selector.github import GitHubPR
 from reviewer_selector.patch import PatchSource, StdinPatchSource
-from reviewer_selector.phabricator import PhabricatorRevision
+from reviewer_selector.phabricator import PHABRICATOR_TOKEN_RE, PhabricatorRevision
 from reviewer_selector.review import (
     MappingUserResolver,
     Reviewable,
@@ -41,11 +41,7 @@ def cli() -> None:
 
     logger.info(f"reviewer-selector v{version}")
 
-    if sentry_dsn := get_sentry_dsn(args):
-        sentry_sdk.init(
-            dsn=sentry_dsn,
-            send_default_pii=True,
-        )
+    setup_sentry(args)
 
     rules = Rules.from_file(args.rules_file)
 
@@ -179,12 +175,44 @@ def parse_args() -> argparse.Namespace:
     return parser.parse_args()
 
 
-def get_sentry_dsn(args) -> str | None:
+def setup_sentry(args: argparse.Namespace):
+    if sentry_dsn := get_sentry_dsn(args):
+        sentry_sdk.init(
+            dsn=sentry_dsn,
+            data_collection={
+                "stack_frame_variables": {
+                    "mode": "denylist",
+                },
+            },
+            before_send=scrub_event,
+            before_send_span=scrub_event,
+        )
+
+
+def get_sentry_dsn(args: argparse.Namespace) -> str | None:
     dsn = get_env_secret(args, "SENTRY_DSN")
     if dsn:
         return dsn
 
     logger.warning("Exceptions will not be reported")
+
+
+def scrub_event(event: dict[str, Any], hint: dict[str, Any]) -> dict[str, Any]:
+    """Scrub specific sensitive information from Sentry events."""
+    return scrub_phabricator_tokens(event)
+
+
+def scrub_phabricator_tokens(value: Any) -> Any:
+    """Recursively scrub Phabricator tokens from arbitrary data structures."""
+    if isinstance(value, str):
+        return PHABRICATOR_TOKEN_RE.sub(
+            sentry_sdk.utils.SENSITIVE_DATA_SUBSTITUTE, value
+        )
+    if isinstance(value, dict):
+        return {k: scrub_phabricator_tokens(v) for k, v in value.items()}
+    if isinstance(value, (list, tuple)):
+        return type(value)(scrub_phabricator_tokens(v) for v in value)
+    return value
 
 
 def create_phabricator_objects(

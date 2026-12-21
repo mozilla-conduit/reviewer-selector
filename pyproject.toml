@@ -14,7 +14,7 @@ dependencies= [
   "regex>=2026.9.29",
   "requests",
   "rs_parsepatch",
-  "sentry-sdk>=2.70.0",
+  "sentry-sdk>=3.0",
   "simple-github>=3.2.2",
   "taskcluster",
 ]

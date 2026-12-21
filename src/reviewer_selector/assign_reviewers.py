@@ -79,6 +79,10 @@ def assign_reviewers(
     logger.debug("Desired reviewers: " + ", ".join(str(r) for r in reviewers))
     try:
         status = reviewable.add_new_reviewers(reviewers)
+    except PermissionError:
+        logger.exception("Error adding new reviewers")
+        # This error should bubble up so as not to add comments.
+        raise
     except Exception:
         logger.exception("Error adding new reviewers")
         status = AddReviewersStatus(0, False)
