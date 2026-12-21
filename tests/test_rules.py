@@ -558,6 +558,76 @@ def test_rule_multiple_repos_in_flag():
     assert not context.errors, "No error should have been reported"
 
 
+@pytest.mark.parametrize(
+    "repo, expected_match", (("firefox-autoland", True), ("comm-central", False))
+)
+def test_rules_herald_matches(repo: str, expected_match: bool):
+    rules_data = {
+        "rules": [
+            {
+                "id": "test_rules_herald_matches",
+                "name": "test_multiple_repos_in_flag",
+                "conditions": [
+                    {
+                        "type": "herald-rule",
+                        "operator": "matches",
+                        "value": ["test_rules_herald_matches_sub"],
+                    }
+                ],
+            },
+            {
+                "id": "test_rules_herald_matches_sub",
+                "name": "test_multiple_repos_in_flag",
+                "conditions": [
+                    {
+                        "type": "repository",
+                        "operator": "is-any-of",
+                        "value": ["firefox-autoland"],
+                    }
+                ],
+            },
+        ]
+    }
+    rules = Rules(rules_data)
+    context = RuleContext(
+        repos=[repo],
+        changed_files=["some-file"],
+        rules=rules,
+    )
+    match = rules["test_rules_herald_matches"].conditions_match(context)
+    assert match == expected_match, "Unexpected sub-herald rule result"
+
+
+def test_rules_herald_missing(caplog: pytest.LogCaptureFixture):
+    rules_data = {
+        "rules": [
+            {
+                "id": "test_rules_herald_matches",
+                "name": "test_multiple_repos_in_flag",
+                "conditions": [
+                    {
+                        "type": "herald-rule",
+                        "operator": "matches",
+                        "value": ["test_rules_herald_matches_sub"],
+                    }
+                ],
+            },
+        ]
+    }
+    rules = Rules(rules_data)
+    context = RuleContext(
+        repos=["firefox-autoland"],
+        changed_files=["some-file"],
+        rules=rules,
+    )
+    assert rules["test_rules_herald_matches"].conditions_match(context) == False, (
+        "Rule with missing sub-rule should not match"
+    )
+    assert "test_rules_herald_matches_sub" in caplog.text, (
+        "Missing rule should be mentioned in the logs"
+    )
+
+
 # File condition matching.
 
 rule_py = {
