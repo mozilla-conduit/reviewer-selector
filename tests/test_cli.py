@@ -532,7 +532,7 @@ def test_github_env(
 @patch("reviewer_selector.github.GitHubReviewable.reviewers", new_callable=PropertyMock)
 @patch("reviewer_selector.cli.tc_task_url")
 @pytest.mark.parametrize(
-    "type", ("error", "warning", "success", "success-rule-warning")
+    "type", ("error", "warning", "success", "success-rule-warning", "disabled")
 )
 def test_github_reports(
     mock_tc_task_url: Mock,
@@ -563,6 +563,8 @@ def test_github_reports(
 
     mock_rules.side_effect = mocked_rules
 
+    extra_args = []
+
     if type == "error":
         mock_add_new_reviewers.side_effect = Exception(type)
         mock_reviewers.return_value = []
@@ -575,6 +577,8 @@ def test_github_reports(
             GroupReviewer("ent:fluent-reviewers"),
             GroupReviewer("fluent-reviewers"),
         ]
+    elif type == "disabled":
+        extra_args.append("--no-report")
     else:
         raise ValueError(f"{type=} is not supported")
 
@@ -598,12 +602,19 @@ def test_github_reports(
                 rules_path,
                 "--pr-url",
                 "https://github.com/mozilla-conduit/reviewer-selector/pull/18",
-            ],
+            ]
+            + extra_args,
             "",
             capsys,
         )
 
         assert mock_add_new_reviewers.call_count == 1
+
+        if type == "disabled":
+            assert mock.mock_post_check_run.call_count == 0, (
+                "Nothing should have been reported to the PR"
+            )
+            return
 
         assert mock.mock_post_check_run.call_count == 1
 

@@ -74,10 +74,11 @@ def cli() -> None:
         reviewable,
         patch_source,
         rules,
+        extra_info=tc_info,
+        no_report=args.no_report,
         repos=repos,
         resolver=resolver,
         strategy=RoundRobinStrategy(),
-        extra_info=tc_info,
     )
 
 
@@ -107,6 +108,12 @@ def parse_args() -> argparse.Namespace:
         action="store_true",
         default=False,
         help="Log debug message of the reviewer selection",
+    )
+    parser.add_argument(
+        "--no-report",
+        action="store_true",
+        default=False,
+        help="Don't report anything to the reviewable (comments, statuses, ...)",
     )
 
     parser.add_argument(
