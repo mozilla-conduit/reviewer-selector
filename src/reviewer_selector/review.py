@@ -33,13 +33,17 @@ class Reviewer:
         object.__setattr__(self, "name", self.name.lower())
 
     def __str__(self) -> str:
+        return self.format_reviewer(self.name, self.is_group, self.blocking)
+
+    @staticmethod
+    def format_reviewer(name: str, is_group: bool = False, blocking: bool = False) -> str:
         s = ""
-        if self.is_group:
+        if is_group:
             s += "#"
 
-        s += self.name
+        s += name
 
-        if self.blocking:
+        if blocking:
             s += "!"
 
         return s
