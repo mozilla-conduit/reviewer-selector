@@ -11,6 +11,7 @@ fi
 
 reviewer-selector \
     --verbose \
+    ${PHABRICATOR_BUILD_TARGET_PHID:+--phabricator-build-target-phid "${PHABRICATOR_BUILD_TARGET_PHID}"} \
     ${PHABRICATOR_REVISION_PHID:+--phabricator-revision-phid "${PHABRICATOR_REVISION_PHID}"} \
     ${PHABRICATOR_REVISION_URL:+--phabricator-revision-url "${PHABRICATOR_REVISION_URL}"} \
     ${PR_URL:+--pr-url "${PR_URL}"} \

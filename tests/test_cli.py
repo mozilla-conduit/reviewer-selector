@@ -667,6 +667,9 @@ def test_rule_error_report(
 
 
 @mock.patch("reviewer_selector.phabricator.PhabricatorRevision.edit_transaction")
+@mock.patch(
+    "reviewer_selector.phabricator.PhabricatorReviewable._harbormaster_sendmessage"
+)
 @pytest.mark.parametrize(
     "args",
     (
@@ -678,10 +681,13 @@ def test_rule_error_report(
         ("--phabricator-revision-phid", "PHID-DREV-0"),
     ),
 )
+@pytest.mark.usefixtures(
+    "mock_phabricator_api_token",
+    "mock_phabricator_base_url",
+)
 def test_phabricator_revision(
+    mock_harbormaster_sendmessage: mock.Mock,
     mock_edit_transaction: mock.Mock,
-    mock_phabricator_base_url: str,
-    mock_phabricator_api_token: str,
     tmp_path: pathlib.Path,
     phabdouble: PhabricatorDouble,
     capsys: pytest.CaptureFixture,
@@ -708,12 +714,7 @@ def test_phabricator_revision(
         capsys,
     )
 
-    # The PhabricatorDouble doesn't update the data based on the transactions,
-    # so the next request to check if there are any reviewers still returns empty.
-    # As a result, a second transaction is sent during this test, to report that no
-    # reviewers are currently assigned. This as due to the test setup, and not a
-    # behaviour that should be expected in this case, so we assert a bit more loosely.
-    assert mock_edit_transaction.call_count > 1, (
+    assert mock_edit_transaction.call_count == 1, (
         "Should have at least one call to edit.transation"
     )
     first_tx = mock_edit_transaction.call_args_list[0][0]
@@ -721,6 +722,17 @@ def test_phabricator_revision(
     assert first_tx[0] == "reviewers.add", "First transaction should be reviewers.add"
     assert set(first_tx[1]) == {"PHID-PROJ-0", "PHID-PROJ-1"}, (
         "reviewer.add transaction should add two reviewers"
+    )
+
+    # The PhabricatorDouble doesn't update the data based on the transactions,
+    # so the next request to check if there are any reviewers still returns empty.
+    # As a result, a failure is reported because no reviewers are found assigned.
+    # This as due to the test setup, and not a behaviour that should be expected in this case.
+    # This nonetheless allows us to verify that reporting works.
+    mock_harbormaster_sendmessage.assert_has_calls(
+        [
+            mock.call("fail", "(IMPORTANT) No reviewer currently assigned."),
+        ]
     )
 
 
@@ -759,7 +771,11 @@ def test_phabricator_from_phid_retry_sleep(
 
 
 @mock.patch("reviewer_selector.cli.PhabricatorRevision", wraps=PhabricatorRevision)
+@mock.patch(
+    "reviewer_selector.phabricator.PhabricatorReviewable._harbormaster_sendmessage"
+)
 def test_phabricator_cli_overrides(
+    mock_harbormaster_sendmessage: mock.Mock,
     mock_phabricator_revision: mock.Mock,
     tmp_path: pathlib.Path,
     capsys: pytest.CaptureFixture,
@@ -778,6 +794,8 @@ def test_phabricator_cli_overrides(
         "other-token",
         "--phabricator-revision-phid",
         "PHID-DREV-0",
+        "--phabricator-build-target-phid",
+        "PHID-HMBT-0",
     )
 
     _run_cli(
@@ -792,6 +810,12 @@ def test_phabricator_cli_overrides(
     assert mock_phabricator_revision.method_calls == [
         mock.call.from_phid("http://other-phabricator", "PHID-DREV-0", "other-token")
     ], "The revision should have been initialised from CLI arguments"
+
+    mock_harbormaster_sendmessage.assert_has_calls(
+        [
+            mock.call("fail", "(IMPORTANT) No reviewer currently assigned."),
+        ]
+    )
 
 
 #

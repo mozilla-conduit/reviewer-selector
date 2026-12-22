@@ -294,6 +294,7 @@ with the following `application/json`
 
 ```
 {
+  "build_target_phid": "${target.phid}",
   "callsign": "${repository.callsign}",
   "diff_id": ${buildable.diff},
   "revision_id": ${buildable.revision},
@@ -309,8 +310,9 @@ $ taskcluster api hooks getTriggerToken project-engwf reviewer-assignment-produc
 ```
 
 > [!WARNING]
-> As the token needs to be embedded in the webhook URI, the Build
-> Plan needs to be set to be visible only to Administrators.
+> As the token needs to be embedded in the webhook URI, the Build Plan needs to
+> be set to a limited subset of users, e.g., Administrator, secure revisions,
+> and/or the reviewer-selector bot account.
 
 The build plan should:
 * never hold drafts,
