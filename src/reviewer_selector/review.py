@@ -145,6 +145,11 @@ class Reviewable(metaclass=ABCMeta):
     def reviewers(self) -> Iterable[Reviewer]:
         """Get all reviewers assigned to this Reviewable."""
 
+    @property
+    def sensitive(self) -> bool:
+        """Indicate whether this Reviewable is considered sensitive."""
+        return False
+
     def add_new_reviewers(self, reviewers: Iterable[Reviewer]) -> AddReviewersStatus:
         """Add reviewers from the list, who are not already requested."""
         current_reviewers = {r: r for r in self.reviewers}
