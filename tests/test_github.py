@@ -1,4 +1,5 @@
 import itertools
+import json
 import logging
 from collections.abc import Callable
 from unittest.mock import Mock, PropertyMock, patch
@@ -50,19 +51,48 @@ def test_github__target_branch_name(mocked_github_request: Mocker):
         )
 
 
-def test_github_patch_source(mocked_github_request: Mocker):
+@pytest.mark.parametrize(
+    "title, body, expected_subject",
+    (
+        (
+            "reviewer_selector: add GitHub Site support (bug 2030600)",
+            "",
+            "reviewer_selector: add GitHub Site support (bug 2030600)",
+        ),
+        (
+            "github: re-assemble truncated commit messages when ellipses are detec…",
+            "…ted (bug 2096686)\n\nThe actual body.",
+            "github: re-assemble truncated commit messages when ellipses are detected (bug 2096686)",
+        ),
+    ),
+)
+def test_github_patch_source(
+    mocked_github_request: Mocker,
+    github_api_response_pull_request: str,
+    title: str,
+    body: str,
+    expected_subject: str,
+):
     patch_text = "Imaa patch!"
     with mocked_github_request as mock:
+        pr_metadata = json.loads(github_api_response_pull_request)
+        pr_metadata["title"] = title
+        pr_metadata["body"] = body
+        mock.pull_request_get = mock.get(
+            "https://api.github.com/repos/mozilla-conduit/reviewer-selector/pulls/18",
+            text=json.dumps(pr_metadata),
+        )
+
         patch_url = "https://github.com/mozilla-conduit/reviewer-selector/pull/18.patch"
         mock.get(patch_url, text=patch_text)
+
         gh = GitHubPR(
             "https://github.com/mozilla-conduit/reviewer-selector/pull/18",
         )
 
-        assert (
-            gh.patch_source.get_patch_subject()
-            == "reviewer_selector: add GitHub Site support (bug 2030600)"
-        ), "Unexpected patch subject"
+        assert gh.patch_source.get_patch_subject() == expected_subject, (
+            "Unexpected patch subject"
+        )
         assert gh.patch_source.patch == patch_text, "Unexpected patch text"
 
 
