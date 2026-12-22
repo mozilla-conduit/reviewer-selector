@@ -77,13 +77,13 @@ Date: Tue, 14 Jul 2026 17:48:35 +1000
 Subject: [PATCH] patch: support parsing r? from subject line r?#ent:lando-reviewers! (bug 2023719)
 
 ---
- test | 2 +-
+ remote/test.ftl | 2 +-
  1 file changed, 1 insertion(+), 1 deletion(-)
 
-diff --git a/test b/test
+diff --git a/remote/test.ftl b/remote/test.ftl
 index 529d85073f838..ead51b49da5ef 100644
---- a/test
-+++ b/test
+--- a/remote/test.ftl
++++ b/remote/test.ftl
 @@ -1 +1 @@
 -14b4db08-8232-471e-8ba6-d9467607ef9f
 +49fdaf00-2d64-41e9-86e3-cb5aec774930
