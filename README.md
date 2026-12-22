@@ -294,6 +294,7 @@ with the following `application/json`
 
 ```
 {
+  "build_target_phid": "${target.phid}",
   "callsign": "${repository.callsign}",
   "diff_id": ${buildable.diff},
   "revision_id": ${buildable.revision},
