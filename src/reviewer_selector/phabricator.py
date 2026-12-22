@@ -307,7 +307,7 @@ class PhabricatorReviewable(Reviewable):
     def report_error(self, message: str, **kwargs):
         """Report errors."""
         super().report_error(message)
-        self._report_comment(f"(IMPORTANT) {message}")
+        self._report_status(False, f"(IMPORTANT) {message}")
 
     def report_info(self, message: str, **kwargs):
         """Report info."""
@@ -317,6 +317,7 @@ class PhabricatorReviewable(Reviewable):
     def report_success(self, message: str, **kwargs):
         """Report success."""
         super().report_success(message)
+        self._report_status(True, message)
         # We don't report this one, to avoid being too noisy.
 
     def report_warning(self, message: str, **kwargs):
@@ -326,6 +327,32 @@ class PhabricatorReviewable(Reviewable):
 
     def _report_comment(self, message: str):
         self._rev.edit_transaction("comment", message)
+
+    def _report_status(self, success: bool, message: str = ""):
+        self._harbormaster_sendmessage("pass" if success else "fail", message)
+
+    def _harbormaster_sendmessage(self, type: str, message: str = ""):
+        if not self._rev.build_target_phid:
+            logger.warning(
+                f"No Build Target PHID provided. Cannot report status `{type}` with message “{message}”."
+            )
+            return
+
+        unit = []
+        if message:
+            msg_type = "skip" if type != "pass" else "pass"
+            unit = [
+                {"name": "reviewer-selector", "result": msg_type, "details": message}
+            ]
+        try:
+            self.phab.call_conduit(
+                "harbormaster.sendmessage",
+                receiver=self._rev.build_target_phid,
+                type=type,
+                unit=unit,
+            )
+        except PhabricatorAPIException:
+            logger.exception("Failed to report status to Phabricator")
 
 
 @final
@@ -343,6 +370,8 @@ class PhabricatorRevision:
     rev_monogram: str
     _cache_phid: str | None  # Used to reuse memoised metadata requests.
 
+    build_target_phid: str | None
+
     phab: PhabricatorClient
 
     def __init__(
@@ -350,6 +379,7 @@ class PhabricatorRevision:
         revision_url: str,
         *,
         api_token: str | None = None,
+        build_target_phid: str | None = None,
         phab: PhabricatorClient | None = None,
         phid: str | None = None,
     ):
@@ -362,6 +392,10 @@ class PhabricatorRevision:
 
             Ignored if a PhabricatorClient is provided.
 
+        build_target_phid: str
+
+            The PHIB of a Harbourmaster Build Target to report to (PHID-HMBT...).
+
         phab: PhabricatorClient
         phid: str | None
 
@@ -369,6 +403,7 @@ class PhabricatorRevision:
 
         """
         self.revision_url = revision_url
+        self.build_target_phid = build_target_phid
         try:
             self.base_url, self.rev_monogram = re.match(
                 self.PHAB_URL_RE, self.revision_url
@@ -381,7 +416,12 @@ class PhabricatorRevision:
 
     @classmethod
     def from_phid(
-        cls, base_url: str, revision_phid: str, api_token: str | None = None
+        cls,
+        base_url: str,
+        revision_phid: str,
+        api_token: str | None = None,
+        *,
+        build_target_phid: str | None = None,
     ) -> Self:
 
         phab = cls._build_phab_client(base_url, api_token)
@@ -394,7 +434,13 @@ class PhabricatorRevision:
 
         revision_url = phab.expect(revision_data, "fields", "uri")
 
-        return cls(revision_url, api_token=api_token, phab=phab, phid=revision_phid)
+        return cls(
+            revision_url,
+            api_token=api_token,
+            phab=phab,
+            phid=revision_phid,
+            build_target_phid=build_target_phid,
+        )
 
     @classmethod
     def _build_phab_client(

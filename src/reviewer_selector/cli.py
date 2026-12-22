@@ -148,6 +148,11 @@ def parse_args() -> argparse.Namespace:
         help="Base URL of the Phabricator instance to resolve PHIDs from (env/credentials: PHABRICATOR_BASE_URL)",
     )
 
+    parser.add_argument(
+        "--phabricator-build-target-phid",
+        help="PHID of the Phabricator Harbourmaster Build Target to process (PHID-HMBT-...)",
+    )
+
     reviewable_type.add_argument(
         "--phabricator-revision-phid",
         help="PHID of the Phabricator Revision to process (PHID-DREV-...)",
@@ -223,6 +228,10 @@ def create_phabricator_objects(
         args, "PHABRICATOR_API_TOKEN"
     )
 
+    build_target_phid = args.phabricator_build_target_phid or os.environ.get(
+        "PHABRICATOR_BUILD_TARGET_PHID"
+    )
+
     if args.phabricator_revision_phid:
         phab_base_url = args.phabricator_base_url or get_env_secret(
             args, "PHABRICATOR_BASE_URL"
@@ -246,12 +255,17 @@ def create_phabricator_objects(
             sleep(PHAB_SECURE_WAIT_DELAY_SECONDS)
 
             phabrev = PhabricatorRevision.from_phid(
-                phab_base_url, args.phabricator_revision_phid, phabricator_api_token
+                phab_base_url,
+                args.phabricator_revision_phid,
+                phabricator_api_token,
+                build_target_phid=build_target_phid,
             )
 
     else:
         phabrev = PhabricatorRevision(
-            args.phabricator_revision_url, api_token=phabricator_api_token
+            args.phabricator_revision_url,
+            api_token=phabricator_api_token,
+            build_target_phid=build_target_phid,
         )
 
     repo_branch = phabrev.repository
