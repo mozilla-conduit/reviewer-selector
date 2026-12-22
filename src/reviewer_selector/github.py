@@ -190,7 +190,20 @@ class GitHubPatchSource(PatchSource):
 
     @override
     def get_patch_subject(self) -> str:
-        return self._pr.metadata.get("title", "")
+        """Use the PR title as the patch subject.
+
+        If the title is truncated, reassemble it from the first line of the PR
+        body.
+        """
+        title: str = self._pr.metadata.get("title", "")
+
+        if len(title) >= 70 and title.endswith("…"):
+            body = self._pr.metadata.get("body", "")
+            if body.startswith("…"):
+                title_end = body.splitlines()[0]
+                title = title.removesuffix("…") + title_end.removeprefix("…")
+
+        return title
 
 
 class GitHubReviewerAdditionException(Exception):
