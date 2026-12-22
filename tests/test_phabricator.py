@@ -38,9 +38,9 @@ def test_url_parsing(
     assert rev.rev_monogram == rest_path
 
 
+@pytest.mark.usefixtures("mock_phabricator_api_token")
 def test_phabricator_patch_source(
     mock_phabricator_base_url: str,
-    mock_phabricator_api_token: str,
     phabdouble: PhabricatorDouble,
 ):
     patch_text = "Imaa patch!"
@@ -69,9 +69,9 @@ def test_phabricator_patch_source(
         ("needs-review", True),
     ),
 )
+@pytest.mark.usefixtures("mock_phabricator_api_token")
 def test_phabricator_reviewable_ready_for_review(
     mock_phabricator_base_url: str,
-    mock_phabricator_api_token: str,
     phabdouble: PhabricatorDouble,
     status: str,
     expected: bool,
@@ -126,10 +126,10 @@ def test_phabricator_reviewable_ready_for_review(
         ),
     ),
 )
+@pytest.mark.usefixtures("mock_phabricator_api_token")
 def test_phabricator_reviewable(
     mock_edit_transaction: mock.Mock,
     mock_phabricator_base_url: str,
-    mock_phabricator_api_token: str,
     phabdouble: PhabricatorDouble,
     initial_reviewers: list[Reviewer],
     new_reviewers: list[Reviewer],
@@ -167,9 +167,9 @@ def test_phabricator_reviewable(
 
 
 @mock.patch("reviewer_selector.phabricator.PhabricatorRevision.edit_transaction")
+@pytest.mark.usefixtures("mock_phabricator_api_token")
 def test_phabricator_reviewable_blocking(
     mock_edit_transaction: mock.Mock,
-    mock_phabricator_api_token: str,
     mock_phabricator_base_url: str,
     phabdouble: PhabricatorDouble,
 ):
@@ -192,7 +192,6 @@ def test_phabricator_reviewable_blocking(
 
 
 @mock.patch("reviewer_selector.phabricator.PhabricatorRevision.edit_transaction")
-@pytest.mark.usefixtures("mock_phabricator_api_token")
 @pytest.mark.parametrize(
     "message, expected_exception",
     (
@@ -200,6 +199,7 @@ def test_phabricator_reviewable_blocking(
         ("Some other Phabricator error", PhabricatorAPIException),
     ),
 )
+@pytest.mark.usefixtures("mock_phabricator_api_token")
 def test_phabricator_reviewable_add_reviewers_permission_error(
     mock_edit_transaction: mock.Mock,
     mock_phabricator_base_url: str,
@@ -226,26 +226,70 @@ def test_phabricator_reviewable_add_reviewers_permission_error(
 
 
 @mock.patch("reviewer_selector.phabricator.PhabricatorRevision.edit_transaction")
+@pytest.mark.usefixtures("mock_phabricator_api_token")
 def test_phabricator_reviewable_reports(
     mock_edit_transaction: mock.Mock,
-    mock_phabricator_api_token: str,
     mock_phabricator_base_url: str,
     phabdouble: PhabricatorDouble,
 ):
     double_revision = phabdouble.revision()
 
     phab_rev = PhabricatorRevision.from_phid(
-        mock_phabricator_base_url, double_revision["phid"]
+        mock_phabricator_base_url,
+        double_revision["phid"],
+        build_target_phid="PHID-HMBT-0",
     )
 
-    phab_rev.reviewable.report_error("error")
     phab_rev.reviewable.report_info("info")
     phab_rev.reviewable.report_warning("warning")
 
     mock_edit_transaction.assert_has_calls(
         [
-            mock.call("comment", "(IMPORTANT) error"),
             mock.call("comment", "(NOTE) info"),
             mock.call("comment", "(WARNING) warning"),
         ]
+    )
+
+    # harbormaster.sendmessage is not implemented on the PhabricatorDouble.
+    phab_rev.phab.call_conduit = mock.Mock()
+
+    phab_rev.reviewable.report_success("success")
+    phab_rev.reviewable.report_error("error")
+
+    phab_rev.phab.call_conduit.assert_has_calls(
+        [
+            mock.call(
+                "harbormaster.sendmessage",
+                receiver="PHID-HMBT-0",
+                type="pass",
+                unit=[
+                    {
+                        "name": "reviewer-selector",
+                        "result": "pass",
+                        "details": "success",
+                    }
+                ],
+            ),
+            mock.call(
+                "harbormaster.sendmessage",
+                receiver="PHID-HMBT-0",
+                type="fail",
+                unit=[
+                    {
+                        "name": "reviewer-selector",
+                        "result": "skip",
+                        "details": "(IMPORTANT) error",
+                    }
+                ],
+            ),
+        ]
+    )
+
+    phab_rev.phab.call_conduit.reset_mock()
+    phab_rev.build_target_phid = None
+
+    phab_rev.reviewable.report_error("error")
+
+    assert phab_rev.phab.call_conduit.call_count == 0, (
+        "No status should be reported when build_target_phid is not provided"
     )
