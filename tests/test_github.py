@@ -2,7 +2,7 @@ import itertools
 import json
 import logging
 from collections.abc import Callable
-from unittest.mock import Mock, PropertyMock, patch
+from unittest import mock
 
 import pytest
 import requests
@@ -194,10 +194,9 @@ def test_github_api_request_errors(caplog: pytest.LogCaptureFixture):
         ),
     ),
 )
-@patch("reviewer_selector.github.GitHubApp.generate_token")
+@pytest.mark.usefixtures("mock_gh_generate_token")
 def test_github_reviewable(
-    mock_gh_generate_token: Mock,
-    configurable_mocked_github_request: Callable,
+    configurable_mocked_github_request: Mocker,
     register_mock_teams_members: Callable,
     initial_reviewers: list[Reviewer],
     new_reviewers: list[Reviewer],
@@ -214,7 +213,6 @@ def test_github_reviewable(
         gh = GitHubPR(
             "https://github.com/mozilla-conduit/reviewer-selector/pull/18",
         )
-        mock_gh_generate_token.return_value = "THE_TOKEN"
         gh.set_app_credentials(app_id="THE_APP_ID", app_privkey="THE_APP_PRIVKEY")
 
         all_reviewers = set(initial_reviewers + new_reviewers)
@@ -310,9 +308,8 @@ def test_github_reviewable(
 
 
 @pytest.mark.parametrize("private", (True, False, None))
-@patch("reviewer_selector.github.GitHubApp.generate_token")
+@pytest.mark.usefixtures("mock_gh_generate_token")
 def test_github_reviewable_sensitive(
-    mock_gh_generate_token: Mock,
     mocked_github_request: Mocker,
     github_api_response_repo: str,
     private: bool | None,
@@ -339,7 +336,6 @@ def test_github_reviewable_sensitive(
         gh = GitHubPR(
             "https://github.com/mozilla-conduit/reviewer-selector/pull/18",
         )
-        mock_gh_generate_token.return_value = "THE_TOKEN"
         gh.set_app_credentials(app_id="THE_APP_ID", app_privkey="THE_APP_PRIVKEY")
 
         assert gh.reviewable.sensitive == private, (
@@ -347,11 +343,10 @@ def test_github_reviewable_sensitive(
         )
 
 
-@patch("reviewer_selector.github.GitHubApp.generate_token")
+@pytest.mark.usefixtures("mock_gh_generate_token")
 def test_github_reviewable_reviewers_already_reviewed(
-    mock_gh_generate_token: Mock,
-    mocked_github_request: Callable,
-    github_api_response_pull_request_reviews: Callable,
+    mocked_github_request: Mocker,
+    github_api_response_pull_request_reviews: str,
 ):
     """Ensure that reviewers who already provided a review are still found."""
     with mocked_github_request as mock:
@@ -363,7 +358,6 @@ def test_github_reviewable_reviewers_already_reviewed(
         gh = GitHubPR(
             "https://github.com/mozilla-conduit/reviewer-selector/pull/18",
         )
-        mock_gh_generate_token.return_value = "THE_TOKEN"
         gh.set_app_credentials(app_id="THE_APP_ID", app_privkey="THE_APP_PRIVKEY")
 
         assert gh.reviewable.reviewers == {
@@ -372,10 +366,9 @@ def test_github_reviewable_reviewers_already_reviewed(
         }
 
 
-@patch("reviewer_selector.github.GitHubApp.generate_token")
+@pytest.mark.usefixtures("mock_gh_generate_token")
 def test_github_reviewable_add_reviewers_retry(
-    mock_gh_generate_token: Mock,
-    configurable_mocked_github_request: Callable,
+    configurable_mocked_github_request: Mocker,
     register_mock_issue_comment_handler: Callable,
     register_mock_teams_members: Callable,
     caplog: pytest.LogCaptureFixture,
@@ -394,7 +387,6 @@ def test_github_reviewable_add_reviewers_retry(
         gh = GitHubPR(
             "https://github.com/mozilla-conduit/reviewer-selector/pull/18",
         )
-        mock_gh_generate_token.return_value = "THE_TOKEN"
         gh.set_app_credentials(app_id="THE_APP_ID", app_privkey="THE_APP_PRIVKEY")
 
         def matcher(request: requests.Request):
@@ -470,10 +462,9 @@ def test_github_reviewable_add_reviewers_retry(
         )
 
 
-@patch("reviewer_selector.github.GitHubApp.generate_token")
+@pytest.mark.usefixtures("mock_gh_generate_token")
 def test_github_reviewable_add_reviewers_noretry(
-    mock_gh_generate_token: Mock,
-    configurable_mocked_github_request: Callable,
+    configurable_mocked_github_request: Mocker,
     caplog: pytest.LogCaptureFixture,
 ):
     rejected_enterprise_team = GroupReviewer("ent:fluent-reviewers")
@@ -488,7 +479,6 @@ def test_github_reviewable_add_reviewers_noretry(
         gh = GitHubPR(
             "https://github.com/mozilla-conduit/reviewer-selector/pull/18",
         )
-        mock_gh_generate_token.return_value = "THE_TOKEN"
         gh.set_app_credentials(app_id="THE_APP_ID", app_privkey="THE_APP_PRIVKEY")
 
         mock_post = mock.post(
@@ -504,10 +494,9 @@ def test_github_reviewable_add_reviewers_noretry(
 
 
 @pytest.mark.parametrize("failure", (False, True))
-@patch("reviewer_selector.github.GitHubApp.generate_token")
+@pytest.mark.usefixtures("mock_gh_generate_token")
 def test_github_reviewable_report_info(
-    mock_gh_generate_token: Mock,
-    configurable_mocked_github_request: Callable,
+    configurable_mocked_github_request: Mocker,
     register_mock_issue_comment_handler: Callable,
     caplog: pytest.LogCaptureFixture,
     failure: bool,
@@ -516,7 +505,6 @@ def test_github_reviewable_report_info(
         gh = GitHubPR(
             "https://github.com/mozilla-conduit/reviewer-selector/pull/18",
         )
-        mock_gh_generate_token.return_value = "THE_TOKEN"
         gh.set_app_credentials(app_id="THE_APP_ID", app_privkey="THE_APP_PRIVKEY")
 
         if failure:
@@ -541,12 +529,11 @@ def test_github_reviewable_report_info(
     "type,existing,failure",
     tuple(itertools.product(("warning", "error"), (False, True), (False, True))),
 )
-@patch("reviewer_selector.github.GitHubApp.generate_token")
-@patch("reviewer_selector.github.tc_task_url")
+@mock.patch("reviewer_selector.github.tc_task_url")
+@pytest.mark.usefixtures("mock_gh_generate_token")
 def test_github_reviewable_reports(
-    mock_tc_task_url: Mock,
-    mock_gh_generate_token: Mock,
-    configurable_mocked_github_request: Callable,
+    mock_tc_task_url: mock.Mock,
+    configurable_mocked_github_request: Mocker,
     register_mock_check_handlers: Callable,
     caplog: pytest.LogCaptureFixture,
     type: str,
@@ -561,7 +548,6 @@ def test_github_reviewable_reports(
         gh = GitHubPR(
             "https://github.com/mozilla-conduit/reviewer-selector/pull/18",
         )
-        mock_gh_generate_token.return_value = "THE_TOKEN"
         gh.set_app_credentials(app_id="THE_APP_ID", app_privkey="THE_APP_PRIVKEY")
 
         get_status_code = 418
@@ -619,13 +605,14 @@ def test_github_reviewable_reports(
 @pytest.mark.parametrize(
     "readiness_type", (("closed", "draft", "non-pilot", "in-pilot", "error-pilot"))
 )
-@patch("reviewer_selector.github.GitHubPR.repo_full_name", new_callable=PropertyMock)
-@patch("reviewer_selector.github.GitHubApp.generate_token")
+@mock.patch(
+    "reviewer_selector.github.GitHubPR.repo_full_name", new_callable=mock.PropertyMock
+)
+@pytest.mark.usefixtures("mock_gh_generate_token")
 def test_github_ready_for_review(
-    mock_gh_generate_token: Mock,
-    mock_repo_full_name: Mock,
+    mock_repo_full_name: mock.Mock,
     github_api_response_pull_request: str,
-    configurable_mocked_github_request: Callable,
+    configurable_mocked_github_request: Mocker,
     caplog: pytest.LogCaptureFixture,
     readiness_type: str,
 ):
@@ -675,7 +662,6 @@ def test_github_ready_for_review(
         gh = GitHubPR(
             "https://github.com/mozilla-conduit/reviewer-selector/pull/18",
         )
-        mock_gh_generate_token.return_value = "THE_TOKEN"
         gh.set_app_credentials(app_id="THE_APP_ID", app_privkey="THE_APP_PRIVKEY")
 
         is_ready = gh.reviewable.ready_for_review()

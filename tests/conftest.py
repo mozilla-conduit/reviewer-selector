@@ -1,5 +1,6 @@
 from collections.abc import Callable, Generator
 from typing import Any
+from unittest import mock
 
 import pytest
 import requests
@@ -118,6 +119,13 @@ def hide_env_variables(
 #
 # JSON strings have been beautified and indented for legibility.
 #
+
+
+@pytest.fixture
+def mock_gh_generate_token() -> Generator[mock.Mock]:
+    with mock.patch("reviewer_selector.github.GitHubApp.generate_token") as m:
+        m.return_value = "THE_TOKEN"
+        yield m
 
 
 GITHUB_API_PARTIAL_USER = """\
