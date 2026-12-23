@@ -42,6 +42,10 @@ def assign_reviewers(
         logger.warning("Reviewable is not ready for review.")
         return
 
+    if reviewable.sensitive:
+        logger.warning("Reviewable is marked sensitive. Disabling <WARNING logging.")
+        logging.basicConfig(level=logging.WARNING, force=True)
+
     try:
         patch = Patch(patch_source.patch, patch_source.get_patch_subject())
     except HTTPError:

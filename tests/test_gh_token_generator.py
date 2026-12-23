@@ -1,4 +1,4 @@
-from unittest.mock import Mock, patch
+from unittest import mock
 
 import pytest
 
@@ -47,11 +47,10 @@ def test_no_tc_secret_id(monkeypatch: pytest.MonkeyPatch):
         main()
 
 
-@patch("reviewer_selector.taskcluster.Taskcluster.fetch_secret")
-@patch("reviewer_selector.github.GitHubApp.generate_token")
+@mock.patch("reviewer_selector.taskcluster.Taskcluster.fetch_secret")
 def test_main(
-    mock_gh_generate_token: Mock,
-    mock_tc_fetch_secret: Mock,
+    mock_tc_fetch_secret: mock.Mock,
+    mock_gh_generate_token: mock.Mock,
     monkeypatch: pytest.MonkeyPatch,
     capsys: pytest.CaptureFixture,
 ):
@@ -65,7 +64,6 @@ def test_main(
         "GITHUB_APP_ID": "THE_APP_ID",
         "GITHUB_APP_PRIVKEY": "THE_PRIVKEY",
     }
-    mock_gh_generate_token.return_value = "THE_TOKEN"
 
     main()
 
@@ -73,14 +71,13 @@ def test_main(
     mock_gh_generate_token.assert_called_once_with()
 
     outerr = capsys.readouterr()
-    assert outerr.out == "THE_TOKEN\n"
+    assert outerr.out == f"{mock_gh_generate_token.return_value}\n"
 
 
-@patch("reviewer_selector.taskcluster.Taskcluster.fetch_secret")
-@patch("reviewer_selector.github.GitHubApp.generate_token")
+@mock.patch("reviewer_selector.taskcluster.Taskcluster.fetch_secret")
 def test_gh_overrides(
-    mock_gh_generate_token: Mock,
-    mock_tc_fetch_secret: Mock,
+    mock_tc_fetch_secret: mock.Mock,
+    mock_gh_generate_token: mock.Mock,
     monkeypatch: pytest.MonkeyPatch,
     capsys: pytest.CaptureFixture,
 ):
@@ -95,7 +92,6 @@ def test_gh_overrides(
         "GITHUB_APP_ID": "THE_APP_ID",
         "GITHUB_APP_PRIVKEY": "THE_PRIVKEY",
     }
-    mock_gh_generate_token.return_value = "THE_TOKEN"
 
     main()
 
@@ -105,4 +101,4 @@ def test_gh_overrides(
     mock_gh_generate_token.assert_called_once_with()
 
     outerr = capsys.readouterr()
-    assert outerr.out == "THE_TOKEN\n"
+    assert outerr.out == f"{mock_gh_generate_token.return_value}\n"

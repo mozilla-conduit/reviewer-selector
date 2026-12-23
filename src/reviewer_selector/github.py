@@ -229,6 +229,19 @@ class GitHubReviewable(Reviewable):
 
         return reviewers
 
+    @property
+    @override
+    def sensitive(self) -> bool:
+        """Indicate whether this Reviewable is from a private repository."""
+        try:
+            # We don't use .get here, as we want to fail closed
+            # if the metadata field is missing.
+            return self._pr.repo_metadata["private"] != False
+        except HTTPError as exc:
+            if exc.response.status_code != 404:
+                logger.exception("Cannot determine whether PR's repo is sensitive")
+            return True
+
     @override
     def add_reviewers(self, reviewers: Iterable[Reviewer]) -> int:
         """Set reviewers on the target.
@@ -509,7 +522,8 @@ class RequestType(Enum):
     COMMITS = 1
     ISSUES = 2
     PULL_REQUEST = 3
-    TEAMS = 4
+    REPO = 4
+    TEAMS = 5
 
 
 @final
@@ -606,6 +620,11 @@ class GitHubPR(GitHubApiObject):
         """Return PR metadata."""
         return self.api_request()
 
+    @cached_property
+    def repo_metadata(self) -> dict[str, Any]:
+        """Return PR metadata."""
+        return self.api_request(request_type=RequestType.REPO)
+
     @override
     def api_request(
         self,
@@ -634,6 +653,9 @@ class GitHubPR(GitHubApiObject):
             case RequestType.PULL_REQUEST:
                 request_scope = RequestScope.REPO
                 qualified_path = f"/pulls/{self.pr_number}{path}"
+            case RequestType.REPO:
+                request_scope = RequestScope.REPO
+                qualified_path = path
             case RequestType.TEAMS:
                 request_scope = RequestScope.ORG
                 qualified_path = path

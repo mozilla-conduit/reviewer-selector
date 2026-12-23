@@ -44,6 +44,7 @@ def test_full_flow(
     assert outerr.out.strip() == "#ent:fluent-reviewers #fluent-reviewers"
 
 
+@mock.patch("logging.basicConfig")
 @pytest.mark.parametrize(
     "logging_arg,expected_log_level",
     (
@@ -52,6 +53,7 @@ def test_full_flow(
     ),
 )
 def test_cli_log_level(
+    mock_logging_basicconfig: mock.Mock,
     tmp_path: pathlib.Path,
     capsys: pytest.CaptureFixture,
     sample_rules_data: dict[str, Any],
@@ -61,10 +63,91 @@ def test_cli_log_level(
 ):
     rules_path = _write_rules(tmp_path / "rules.json", sample_rules_data)
 
-    with mock.patch("logging.basicConfig") as lbc:
-        _run_cli([logging_arg, rules_path], sample_diff, capsys)
-        _, args = lbc.call_args_list[0]
-        assert args["level"] == expected_log_level
+    _run_cli([logging_arg, rules_path], sample_diff, capsys)
+    _, args = mock_logging_basicconfig.call_args_list[0]
+    assert args["level"] == expected_log_level
+
+
+@pytest.mark.parametrize("sensitive", (True, False))
+@mock.patch("logging.basicConfig", wraps=logging.basicConfig)
+@mock.patch(
+    "reviewer_selector.cli.StdoutReviewable.sensitive", new_callable=PropertyMock
+)
+def test_cli_log_level_secure(
+    mock_reviewable: mock.Mock,
+    mock_logging_basicconfig: mock.Mock,
+    tmp_path: pathlib.Path,
+    capsys: pytest.CaptureFixture,
+    sample_rules_data: dict[str, Any],
+    sample_patch: str,
+    caplog: pytest.LogCaptureFixture,
+    sensitive: bool,
+):
+    # We need to force the level before the first run of basicConfig,
+    # because it doesn't have force=True.
+    # The level should be reset by the second call for sensitive Reviewables.
+    caplog.set_level(logging.DEBUG)
+
+    rules_path = _write_rules(tmp_path / "rules.json", sample_rules_data)
+
+    files = ["remote/test.ftl"]  # from sample_patch
+    reviewers = [
+        "ent:lando-reviewers",  # commit message from sample_patch
+        "fluent-reviewers",  # H1 from sample_rules_data
+        "jsmith",  # H2 from sample_rules_data
+        "ent:fluent-reviewers",  # H4 from sample_rules_data
+    ]
+    rules = ["H1", "H2", "H4"]
+
+    mock_reviewable.return_value = sensitive
+
+    _run_cli(
+        [
+            "--debug",  # Overriden by the caplog level.
+            rules_path,
+        ],
+        sample_patch,
+        capsys,
+    )
+
+    if sensitive:
+        assert mock_logging_basicconfig.call_count == 2, (
+            "logging.basicConfig should have been called a second time"
+        )
+        assert mock_logging_basicconfig.call_args == mock.call(
+            level=logging.WARNING, force=True
+        ), "The last logging.basicConfig call should force the level to WARNING"
+        assert (
+            "Reviewable is marked sensitive. Disabling <WARNING logging" in caplog.text
+        ), "<WARNING logging should have been disabled for sensitive reviewable"
+
+        for fn in files:
+            assert fn not in caplog.text, (
+                f"File {fn} on sensitive Reviewable should not have been logged"
+            )
+        for rev in reviewers:
+            assert rev not in caplog.text, (
+                f"Reviewer {rev} on sensitive Reviewable should not have been logged"
+            )
+        for rule in rules:
+            assert rule not in caplog.text, (
+                f"Rule {rule} on sensitive Reviewable should not have been logged"
+            )
+    else:
+        # Non-sensitive case to make sure the test doesn't drift with no-longer valid
+        # values.
+        for fn in files:
+            assert fn in caplog.text, (
+                f"File {fn} on non-sensitive Reviewable should have been logged; did the fixtures change?"
+            )
+        for rev in reviewers:
+            assert rev in caplog.text, (
+                f"Reviewer {rev} on non-sensitive Reviewable should have been logged; did the fixtures change?"
+            )
+        for rule in rules:
+            assert rule in caplog.text, (
+                f"Rule {rule} on non-sensitive Reviewable should have been logged; did the fixtures change?"
+            )
 
 
 def test_repo_filter(
@@ -129,10 +212,9 @@ def test_reviewable_not_ready_for_review(
 def test_subject_reviewer(
     tmp_path: pathlib.Path,
     capsys: pytest.CaptureFixture,
-    sample_rules_data: dict[str, Any],
     sample_patch: str,
 ):
-    rules_path = _write_rules(tmp_path / "rules.json", sample_rules_data)
+    rules_path = _write_rules(tmp_path / "rules.json", {})
 
     outerr = _run_cli(
         [rules_path, "--group-prefix", "@"],

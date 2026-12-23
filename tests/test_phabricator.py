@@ -167,6 +167,32 @@ def test_phabricator_reviewable(
 
 
 @mock.patch("reviewer_selector.phabricator.PhabricatorRevision.edit_transaction")
+@pytest.mark.parametrize("private", (True, False))
+@pytest.mark.usefixtures("mock_phabricator_api_token")
+def test_phabricator_reviewable_sensitive(
+    mock_phabricator_base_url: str,
+    phabdouble: PhabricatorDouble,
+    private: bool | None,
+):
+    other_project = phabdouble.project("non-secure-revision")
+    secure_revision_project = phabdouble.project("secure-revision")
+    projects = [other_project]
+
+    if private:
+        projects.append(secure_revision_project)
+
+    double_revision = phabdouble.revision(projects=projects)
+
+    phab_rev = PhabricatorRevision.from_phid(
+        mock_phabricator_base_url, double_revision["phid"]
+    )
+
+    assert phab_rev.reviewable.sensitive == private, (
+        f"Incorrect sensitive status for repo with private={private}"
+    )
+
+
+@mock.patch("reviewer_selector.phabricator.PhabricatorRevision.edit_transaction")
 def test_phabricator_reviewable_blocking(
     mock_edit_transaction: mock.Mock,
     mock_phabricator_api_token: str,
