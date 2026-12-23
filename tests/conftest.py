@@ -116,6 +116,8 @@ def hide_env_variables(
 #
 # GITHUB FIXTURES
 #
+# JSON strings have been beautified and indented for legibility.
+#
 
 
 GITHUB_API_PARTIAL_USER = """\
@@ -582,6 +584,178 @@ GITHUB_API_RESPONSE_PULL_REQUEST_REVIEWS = """\
 """
 
 
+GITHUB_API_RESPONSE_REPO = """\
+{
+    "allow_auto_merge": false,
+    "allow_forking": true,
+    "allow_merge_commit": false,
+    "allow_rebase_merge": false,
+    "allow_squash_merge": true,
+    "allow_update_branch": true,
+    "archive_url": "https://api.github.com/repos/mozilla-conduit/reviewer-selector/{archive_format}{/ref}",
+    "archived": false,
+    "assignees_url": "https://api.github.com/repos/mozilla-conduit/reviewer-selector/assignees{/user}",
+    "blobs_url": "https://api.github.com/repos/mozilla-conduit/reviewer-selector/git/blobs{/sha}",
+    "branches_url": "https://api.github.com/repos/mozilla-conduit/reviewer-selector/branches{/branch}",
+    "clone_url": "https://github.com/mozilla-conduit/reviewer-selector.git",
+    "collaborators_url": "https://api.github.com/repos/mozilla-conduit/reviewer-selector/collaborators{/collaborator}",
+    "comments_url": "https://api.github.com/repos/mozilla-conduit/reviewer-selector/comments{/number}",
+    "commits_url": "https://api.github.com/repos/mozilla-conduit/reviewer-selector/commits{/sha}",
+    "compare_url": "https://api.github.com/repos/mozilla-conduit/reviewer-selector/compare/{base}...{head}",
+    "contents_url": "https://api.github.com/repos/mozilla-conduit/reviewer-selector/contents/{+path}",
+    "contributors_url": "https://api.github.com/repos/mozilla-conduit/reviewer-selector/contributors",
+    "created_at": "2026-03-12T04:31:36Z",
+    "custom_properties": {
+        "circleci": "false",
+        "github_actions": "true",
+        "github_actions_lockfile": "false",
+        "ssdlc_code_security_analysis_workflow": "false",
+        "ssdlc_sbom_workflow": "true"
+    },
+    "default_branch": "main",
+    "delete_branch_on_merge": true,
+    "deployments_url": "https://api.github.com/repos/mozilla-conduit/reviewer-selector/deployments",
+    "description": "Select reviewers based on a diff and a set of rules",
+    "disabled": false,
+    "downloads_url": "https://api.github.com/repos/mozilla-conduit/reviewer-selector/downloads",
+    "events_url": "https://api.github.com/repos/mozilla-conduit/reviewer-selector/events",
+    "fork": false,
+    "forks": 3,
+    "forks_count": 3,
+    "forks_url": "https://api.github.com/repos/mozilla-conduit/reviewer-selector/forks",
+    "full_name": "mozilla-conduit/reviewer-selector",
+    "git_commits_url": "https://api.github.com/repos/mozilla-conduit/reviewer-selector/git/commits{/sha}",
+    "git_refs_url": "https://api.github.com/repos/mozilla-conduit/reviewer-selector/git/refs{/sha}",
+    "git_tags_url": "https://api.github.com/repos/mozilla-conduit/reviewer-selector/git/tags{/sha}",
+    "git_url": "git://github.com/mozilla-conduit/reviewer-selector.git",
+    "has_discussions": false,
+    "has_downloads": false,
+    "has_issues": false,
+    "has_pages": false,
+    "has_projects": false,
+    "has_pull_requests": true,
+    "has_wiki": false,
+    "homepage": "",
+    "hooks_url": "https://api.github.com/repos/mozilla-conduit/reviewer-selector/hooks",
+    "html_url": "https://github.com/mozilla-conduit/reviewer-selector",
+    "id": 1179488346,
+    "is_template": false,
+    "issue_comment_url": "https://api.github.com/repos/mozilla-conduit/reviewer-selector/issues/comments{/number}",
+    "issue_events_url": "https://api.github.com/repos/mozilla-conduit/reviewer-selector/issues/events{/number}",
+    "issues_url": "https://api.github.com/repos/mozilla-conduit/reviewer-selector/issues{/number}",
+    "keys_url": "https://api.github.com/repos/mozilla-conduit/reviewer-selector/keys{/key_id}",
+    "labels_url": "https://api.github.com/repos/mozilla-conduit/reviewer-selector/labels{/name}",
+    "language": "Python",
+    "languages_url": "https://api.github.com/repos/mozilla-conduit/reviewer-selector/languages",
+    "license": {
+        "key": "mpl-2.0",
+        "name": "Mozilla Public License 2.0",
+        "node_id": "MDc6TGljZW5zZTE0",
+        "spdx_id": "MPL-2.0",
+        "url": "https://api.github.com/licenses/mpl-2.0"
+    },
+    "merge_commit_message": "PR_TITLE",
+    "merge_commit_title": "MERGE_MESSAGE",
+    "merges_url": "https://api.github.com/repos/mozilla-conduit/reviewer-selector/merges",
+    "milestones_url": "https://api.github.com/repos/mozilla-conduit/reviewer-selector/milestones{/number}",
+    "mirror_url": null,
+    "name": "reviewer-selector",
+    "network_count": 3,
+    "node_id": "R_kgDORk2QWg",
+    "notifications_url": "https://api.github.com/repos/mozilla-conduit/reviewer-selector/notifications{?since,all,participating}",
+    "open_issues": 14,
+    "open_issues_count": 14,
+    "organization": {
+        "avatar_url": "https://avatars.githubusercontent.com/u/25333391?v=4",
+        "events_url": "https://api.github.com/users/mozilla-conduit/events{/privacy}",
+        "followers_url": "https://api.github.com/users/mozilla-conduit/followers",
+        "following_url": "https://api.github.com/users/mozilla-conduit/following{/other_user}",
+        "gists_url": "https://api.github.com/users/mozilla-conduit/gists{/gist_id}",
+        "gravatar_id": "",
+        "html_url": "https://github.com/mozilla-conduit",
+        "id": 25333391,
+        "login": "mozilla-conduit",
+        "node_id": "MDEyOk9yZ2FuaXphdGlvbjI1MzMzMzkx",
+        "organizations_url": "https://api.github.com/users/mozilla-conduit/orgs",
+        "received_events_url": "https://api.github.com/users/mozilla-conduit/received_events",
+        "repos_url": "https://api.github.com/users/mozilla-conduit/repos",
+        "site_admin": false,
+        "starred_url": "https://api.github.com/users/mozilla-conduit/starred{/owner}{/repo}",
+        "subscriptions_url": "https://api.github.com/users/mozilla-conduit/subscriptions",
+        "type": "Organization",
+        "url": "https://api.github.com/users/mozilla-conduit",
+        "user_view_type": "public"
+    },
+    "owner": {
+        "avatar_url": "https://avatars.githubusercontent.com/u/25333391?v=4",
+        "events_url": "https://api.github.com/users/mozilla-conduit/events{/privacy}",
+        "followers_url": "https://api.github.com/users/mozilla-conduit/followers",
+        "following_url": "https://api.github.com/users/mozilla-conduit/following{/other_user}",
+        "gists_url": "https://api.github.com/users/mozilla-conduit/gists{/gist_id}",
+        "gravatar_id": "",
+        "html_url": "https://github.com/mozilla-conduit",
+        "id": 25333391,
+        "login": "mozilla-conduit",
+        "node_id": "MDEyOk9yZ2FuaXphdGlvbjI1MzMzMzkx",
+        "organizations_url": "https://api.github.com/users/mozilla-conduit/orgs",
+        "received_events_url": "https://api.github.com/users/mozilla-conduit/received_events",
+        "repos_url": "https://api.github.com/users/mozilla-conduit/repos",
+        "site_admin": false,
+        "starred_url": "https://api.github.com/users/mozilla-conduit/starred{/owner}{/repo}",
+        "subscriptions_url": "https://api.github.com/users/mozilla-conduit/subscriptions",
+        "type": "Organization",
+        "url": "https://api.github.com/users/mozilla-conduit",
+        "user_view_type": "public"
+    },
+    "permissions": {
+        "admin": true,
+        "maintain": true,
+        "pull": true,
+        "push": true,
+        "triage": true
+    },
+    "private": false,
+    "pull_request_creation_policy": "all",
+    "pulls_url": "https://api.github.com/repos/mozilla-conduit/reviewer-selector/pulls{/number}",
+    "pushed_at": "2026-12-22T07:38:17Z",
+    "releases_url": "https://api.github.com/repos/mozilla-conduit/reviewer-selector/releases{/id}",
+    "security_and_analysis": {
+        "dependabot_security_updates": {"status": "disabled"},
+        "secret_scanning": {"status": "enabled"},
+        "secret_scanning_ai_detection": {"status": "disabled"},
+        "secret_scanning_delegated_alert_dismissal": {"status": "disabled"},
+        "secret_scanning_delegated_bypass": {"status": "disabled"},
+        "secret_scanning_non_provider_patterns": {"status": "enabled"},
+        "secret_scanning_push_protection": {"status": "enabled"},
+        "secret_scanning_validity_checks": {"status": "enabled"}
+    },
+    "size": 1295,
+    "squash_merge_commit_message": "PR_BODY",
+    "squash_merge_commit_title": "PR_TITLE",
+    "ssh_url": "git@github.com:mozilla-conduit/reviewer-selector.git",
+    "stargazers_count": 2,
+    "stargazers_url": "https://api.github.com/repos/mozilla-conduit/reviewer-selector/stargazers",
+    "statuses_url": "https://api.github.com/repos/mozilla-conduit/reviewer-selector/statuses/{sha}",
+    "subscribers_count": 0,
+    "subscribers_url": "https://api.github.com/repos/mozilla-conduit/reviewer-selector/subscribers",
+    "subscription_url": "https://api.github.com/repos/mozilla-conduit/reviewer-selector/subscription",
+    "svn_url": "https://github.com/mozilla-conduit/reviewer-selector",
+    "tags_url": "https://api.github.com/repos/mozilla-conduit/reviewer-selector/tags",
+    "teams_url": "https://api.github.com/repos/mozilla-conduit/reviewer-selector/teams",
+    "temp_clone_token": "",
+    "topics": [],
+    "trees_url": "https://api.github.com/repos/mozilla-conduit/reviewer-selector/git/trees{/sha}",
+    "updated_at": "2026-11-09T04:20:21Z",
+    "url": "https://api.github.com/repos/mozilla-conduit/reviewer-selector",
+    "use_squash_pr_title_as_default": true,
+    "visibility": "public",
+    "watchers": 2,
+    "watchers_count": 2,
+    "web_commit_signoff_required": false
+}
+"""
+
+
 @pytest.fixture
 def github_api_response_pull_request() -> str:
     """Return basic pull request metadata.
@@ -605,14 +779,25 @@ def github_api_response_pull_request_reviews() -> str:
 
 
 @pytest.fixture
+def github_api_response_repo() -> str:
+    """Return repo metadata."""
+    return GITHUB_API_RESPONSE_REPO
+
+
+@pytest.fixture
 def mocked_github_request(
     github_api_response_pull_request: str,
     github_api_response_pull_request_requested_reviewers: str,
+    github_api_response_repo: str,
 ) -> requests_mock.Mocker:
     mock = requests_mock.Mocker()
     mock.pull_request_get = mock.get(
         "https://api.github.com/repos/mozilla-conduit/reviewer-selector/pulls/18",
         text=github_api_response_pull_request,
+    )
+    mock.repo_get = mock.get(
+        "https://api.github.com/repos/mozilla-conduit/reviewer-selector",
+        text=github_api_response_repo,
     )
     mock.requested_reviewers_get = mock.get(
         "https://api.github.com/repos/mozilla-conduit/reviewer-selector/pulls/18/requested_reviewers",

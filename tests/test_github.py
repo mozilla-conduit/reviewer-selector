@@ -1,4 +1,5 @@
 import itertools
+import json
 import logging
 from collections.abc import Callable
 from unittest.mock import Mock, PropertyMock, patch
@@ -305,6 +306,44 @@ def test_github_reviewable(
         )
         assert mock.requested_reviewers_get.call_count == 0, (
             "Unexpected number of GET requests to requested_reviewers on NOOP request"
+        )
+
+
+@pytest.mark.parametrize("private", (True, False, None))
+@patch("reviewer_selector.github.GitHubApp.generate_token")
+def test_github_reviewable_sensitive(
+    mock_gh_generate_token: Mock,
+    mocked_github_request: Mocker,
+    github_api_response_repo: str,
+    private: bool | None,
+):
+
+    with mocked_github_request as mock:
+        if private is None:
+            mock.reviews_get = mock.get(
+                "https://api.github.com/repos/mozilla-conduit/reviewer-selector",
+                status_code=404,
+            )
+            # Update the expectation.
+            private = True
+        else:
+            repo_metadata = json.loads(github_api_response_repo)
+            # Ensure the metadata field we rely on exists prior to us modifying it.
+            assert not repo_metadata["private"]
+            repo_metadata["private"] = private
+            mock.reviews_get = mock.get(
+                "https://api.github.com/repos/mozilla-conduit/reviewer-selector",
+                text=json.dumps(repo_metadata),
+            )
+
+        gh = GitHubPR(
+            "https://github.com/mozilla-conduit/reviewer-selector/pull/18",
+        )
+        mock_gh_generate_token.return_value = "THE_TOKEN"
+        gh.set_app_credentials(app_id="THE_APP_ID", app_privkey="THE_APP_PRIVKEY")
+
+        assert gh.reviewable.sensitive == private, (
+            f"Incorrect sensitive status for repo with private={private}"
         )
 
 
