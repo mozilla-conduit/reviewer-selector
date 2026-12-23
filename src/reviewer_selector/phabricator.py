@@ -81,7 +81,7 @@ class PhabricatorReviewable(Reviewable):
             for r in rev_reviewers
         }
 
-        resolved_reviewers = self._resolve_reviewers(
+        resolved_reviewers = self._resolve_user_projects(
             phids=reviewers_by_phid.keys()
         ).values()
         reviewers = self._build_reviewers(reviewers_by_phid, resolved_reviewers)
@@ -145,6 +145,19 @@ class PhabricatorReviewable(Reviewable):
         reviewer_class = GroupReviewer if is_group else UserReviewer
         return reviewer_class(name=name, blocking=blocking, metadata=metadata)
 
+    @property
+    @override
+    def sensitive(self) -> bool:
+        """Indicate whether this Reviewable is for a Secure Revision."""
+        project_phids = self.phab.expect(
+            self._rev.metadata, "attachments", "projects", "projectPHIDs"
+        )
+        projects = self._resolve_user_projects(phids=project_phids)
+        project_names = [
+            self.phab.expect(p, "fields", "name") for p in projects.values()
+        ]
+        return any(pn == "secure-revision" for pn in project_names)
+
     @override
     def add_reviewers(self, reviewers: Iterable[Reviewer]) -> int:
         """Add reviewers to the revision.
@@ -191,7 +204,7 @@ class PhabricatorReviewable(Reviewable):
             r for r in reviewers if r.is_group and not r.metadata.get("phid")
         ]
 
-        reviewers_by_phid = self._resolve_reviewers(
+        reviewers_by_phid = self._resolve_user_projects(
             usernames=[u.name for u in no_phids_users],
             slugs=[u.name for u in no_phids_projects],
         )
@@ -221,7 +234,7 @@ class PhabricatorReviewable(Reviewable):
 
         return reviewers
 
-    def _resolve_reviewers(
+    def _resolve_user_projects(
         self,
         *,
         phids: Collection[str] | None = None,
