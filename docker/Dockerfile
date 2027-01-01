@@ -1,6 +1,6 @@
 # syntax=docker/dockerfile:1
 # NOTE: When bumping this, also update pyproject.toml to match.
-FROM python:3.14-slim
+FROM python:3.15-slim
 
 ARG GH_VERSION=2.89.0
 
